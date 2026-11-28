@@ -44,9 +44,9 @@ ROS2_BASE=action_msgs ament_cmake ament_cmake_auto ament_cmake_copyright \
 	ament_uncrustify ament_xmllint builtin_interfaces class_loader common_interfaces \
 	composition_interfaces console_bridge_vendor cyclonedds diagnostic_msgs domain_coordinator \
 	eigen3_cmake_module fastcdr fastdds foonathan_memory_vendor \
-	geometry2 geometry_msgs gmock_vendor gtest_vendor iceoryx_binding_c iceoryx_hoofs \
-	iceoryx_posh kdl_parser keyboard_handler launch launch_ros launch_testing \
-	launch_testing_ament_cmake launch_testing_ros launch_xml launch_yaml lz4_cmake_module \
+	geometry2 geometry_msgs iceoryx_binding_c iceoryx_hoofs \
+	iceoryx_posh kdl_parser keyboard_handler launch launch_ros launch_xml launch_yaml \
+	lz4_cmake_module \
 	libstatistics_collector libyaml_vendor lifecycle_msgs mcap_vendor message_filters \
 	nav_msgs pluginlib \
 	rcl rcl_action rclcpp rclcpp_action rclcpp_components \
@@ -72,6 +72,27 @@ ROS2_BASE=action_msgs ament_cmake ament_cmake_auto ament_cmake_copyright \
 	tf2_msgs tf2_py tf2_ros tf2_ros_py tf2_sensor_msgs tf2_tools \
 	trajectory_msgs type_description_interfaces uncrustify_vendor unique_identifier_msgs urdf \
 	urdfdom urdfdom_headers urdf_parser_plugin visualization_msgs yaml_cpp_vendor zstd_cmake_module
+
+# ROS_NATIVE_PKGS - packages that run on the build host only (as Yocto's -native
+# recipes): the ament build and lint tools. They are built, but not deployed to the
+# target (ros2.deploy removes the files each installed). Make patterns.
+# Not here: ament_index_cpp/ament_index_python (the resource index at run time),
+# ament_copyright (ros2pkg's create verb imports it; ros2cli loads every verb).
+ROS_NATIVE_PKGS=ament_cmake ament_cmake_% ament_package \
+	ament_lint ament_lint_% ament_clang_format ament_clang_tidy \
+	ament_cppcheck ament_cpplint ament_flake8 ament_mypy ament_pclint ament_pep257 \
+	ament_pycodestyle ament_pyflakes ament_uncrustify ament_xmllint
+
+# ROS_TARGET_EXCLUDE, ROS_TARGET_INCLUDE - the files of the target packages the
+# target does not need at run time: what only a build of other packages uses (CMake
+# files, headers, static libraries, pkg-config files) and the docs; and what is kept
+# nevertheless (the headers of Python packages). Tests need no entry: the test
+# packages are not built (ROS_IGNORE_TESTING_DIRS), the others build none
+# (build-testing-off). dpkg --path-exclude / --path-include globs, * also matches
+# /. ros2.deploy removes the files matching an exclude and no include; the target
+# roots built from the debs pass them to dpkg.
+ROS_TARGET_EXCLUDE=*/cmake/* *.cmake */include/* *.a *.pc /usr/share/doc/*
+ROS_TARGET_INCLUDE=*/python3.*/include/* */python3.*/*/include/*
 
 ROS2_PATCH_DIRS=ament/ament_cmake \
 		ros2-rust/ros2_rust/rclrs \
@@ -110,7 +131,24 @@ ifeq ($(findstring build-testing-off,$(ROS2_MIXINS)),build-testing-off)
 ROS_IGNORE_TESTING_DIRS = osrf/osrf_testing_tools_cpp \
                           ament/google_benchmark_vendor \
                           ros2/mimick_vendor \
-                          ros2/performance_test_fixture
+                          ros2/performance_test_fixture \
+                          ament/googletest \
+                          ros2/test_interface_files \
+                          ros2/rcl_interfaces/test_msgs \
+                          ros2/ament_cmake_ros/rmw_test_fixture \
+                          ros2/ament_cmake_ros/rmw_test_fixture_implementation \
+                          ros2/launch/launch_testing \
+                          ros2/launch/launch_testing_ament_cmake \
+                          ros2/launch/launch_pytest \
+                          ros2/launch_ros/launch_testing_ros \
+                          ros2/examples/launch_testing \
+                          ros2/ros_testing \
+                          ros2/ros2cli/ros2cli_test_interfaces \
+                          ros2/ros2cli/ros2lifecycle_test_fixtures \
+                          ros2/rosbag2/rosbag2_test_common \
+                          ros2/rosbag2/rosbag2_test_msgdefs \
+                          ros2/rosbag2/rosbag2_tests \
+                          ros2/rosbag2/rosbag2_performance
 endif
 
 # Ignore not used

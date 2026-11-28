@@ -1,4 +1,7 @@
-export TOP_BUILDDIR?=$(CURDIR)/output
+# The build output, one per BSP: output.<bsp> (TGT_BSP, from the sourced SDK, or from
+# the output dir holding the SDK overlay; mk/usr/defs.vxworks.mk), e.g.
+# output.itl_generic (qemu), output.rpi_4 (raspberrypi4b).
+export TOP_BUILDDIR?=$(CURDIR)/output.$(TGT_BSP)
 export WIND_USR_MK=$(CURDIR)/mk/usr
 export PACKAGE_DIR=$(CURDIR)/pkg
 export BUILDSPECS_DIR=$(CURDIR)/buildspecs
@@ -33,16 +36,19 @@ DEFAULT_BUILD ?= sdk unixextra ros2
 endif
 endif
 
-.PHONY: examples image fs sdk-overlay toolkit info
+.PHONY: examples image fs sdk-overlay toolkit info qemu-env
 
 all: $(DOWNLOADS_DIR) $(STAMP_DIR) $(EXPORT_DIR)
 	for p in $(DEFAULT_BUILD); do $(MAKE) -C pkg/$$p $$p.install || exit 1; done;
 
 # fs - lay out export/deploy from the built packages and prepare it for the target
-# (defs.fs.mk::fs_deploy, fs_prepare_deploy).
+# (defs.fs.mk::fs_deploy, fs_prepare_deploy, fs_soname, fs_strip, fs_needed).
 fs: all
 	$(call fs_deploy)
 	$(call fs_prepare_deploy)
+	$(call fs_soname)
+	$(call fs_strip)
+	$(call fs_needed)
 
 # sdk-overlay - make the SDK overlay: output/sdk-overlay-build/<name>/ + the
 # output/<name>.tar.zst archive (defs.sdk_overlay.mk::build_sdk_overlay).
@@ -58,6 +64,12 @@ $(SDK_OVERLAY_STAGE)/install-sdk-overlay.sh:
 # image - pack the bootable FAT32 ros2.img (defs.image.mk::build_fs).
 image: fs $(ROS2_IMG)
 
+# qemu-env - record the QEMU the image is tested with: $(QEMU_ENV), from the
+# release's defs.sdk.mk (pkg/sdk sdk.get-qemu).
+qemu-env:
+	@mkdir -p $(dir $(QEMU_ENV))
+	$(MAKE) -s --no-print-directory -C pkg/sdk sdk.get-qemu > $(QEMU_ENV)
+	@cat $(QEMU_ENV)
 # toolkit - assemble the ROS 2 VxWorks SDK delivery kit (defs.toolkit.mk::build_toolkit).
 toolkit: $(SDK_OVERLAY_STAGE)/install-sdk-overlay.sh
 	$(call build_toolkit)

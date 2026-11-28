@@ -129,7 +129,8 @@ ros2.configure: ros2.patch
 	$(call ros2_ignore,$(ROS_IGNORE_DIRS))
 	mkdir -p $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/.colcon/mixin/default;
 	cp files/$(ROS_DISTRO)/*.mixin $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/.colcon/mixin/default/.;
-	envsubst < files/$(ROS_DISTRO)/vxworks.mixin.template > $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/.colcon/mixin/default/vxworks.mixin
+	VX_CROSS_CMAKE_TOOLCHAINFILE=$(VX_CROSS_CMAKE_TOOLCHAINFILE) \
+	  envsubst < files/$(ROS_DISTRO)/vxworks.mixin.template > $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/.colcon/mixin/default/vxworks.mixin
 	# Rust (rclrs) cross-build support (ROS 2 specific). The VxWorks Rust toolchain
 	# fixes (patched libloading under $(WIND_CC_SYSROOT)/usr/rust/vxworks-crates, and
 	# the patched cargo-ament-build) are delivered by pkg/sdk. Here we only generate
@@ -174,8 +175,19 @@ ros2.install : ros2.build
 	cp -r $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/.colcon $(ROOT_DIR)
 	@$(MAKE_STAMP)
 
+# colcon's build dir: one dir per package, with what the package installed
+ROS2_COLCON_BUILD = $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/build
+# the deploy files of the ROS_NATIVE_PKGS, removed by ros2.deploy
+ROS2_NATIVE_FILES = $(BUILD_DIR)/$(PKG_NAME)/native-files.txt
+# the deploy files matching ROS_TARGET_EXCLUDE, removed by ros2.deploy
+ROS2_EXCLUDED_FILES = $(BUILD_DIR)/$(PKG_NAME)/excluded-files.txt
+
 ros2.deploy : ros2.install
 	@$(call echo_action,Installing runtime dependencies,$*)
+ifneq ($(wildcard files/$(ROS_DISTRO)/target-requirements.txt),)
+	# the target Python modules, pinned (files/<distro>/target-requirements.txt)
+	pip3 install --ignore-installed --no-deps --prefix=$(DEPLOY_DIR) -r files/$(ROS_DISTRO)/target-requirements.txt
+else
 	# setuptools>=81 REMOVED the bundled pkg_resources; ROS2 Python entry points
 	# import pkg_resources at runtime. Pin to 58.1.0 (matches the SDK cross-venv,
 	# still ships pkg_resources) so it deploys to the target site-packages.
@@ -189,6 +201,7 @@ ros2.deploy : ros2.install
 	pip3 install --ignore-installed --prefix=$(DEPLOY_DIR) "typing_extensions==4.12.2"
 	# launch_ros imports osrf_pycommon (process utils); pure-python, not in the ws source.
 	pip3 install --ignore-installed --prefix=$(DEPLOY_DIR) "osrf-pycommon==2.0.2"
+endif
 	@$(call echo_action,Installing build artifacts,$*)
 	# Dereference symlinks here (-L) so the deploy tree is symlink-free; FAT/mcopy
 	# cannot store symlinks, and doing it once at deploy lets the image step use a
@@ -199,8 +212,32 @@ ros2.deploy : ros2.install
 	cp -rL --no-preserve=ownership $(ROOT_DIR)/bin/* $(DEPLOY_DIR)/bin/.
 	cp -rL --no-preserve=ownership $(ROOT_DIR)/lib/* $(DEPLOY_DIR)/lib/.
 	cp -rL --no-preserve=ownership $(ROOT_DIR)/share $(DEPLOY_DIR)/.
+	@$(call echo_action,Removing the build-host-only packages,$*)
+	# ROS_NATIVE_PKGS (files/<distro>/packages.mk): what each of them installed (its
+	# CMake install_manifest.txt, or colcon's install.log for Python packages), its
+	# share/<pkg> (with the hooks colcon writes there) and colcon's package entry,
+	# the .pyc compiled from its .py files; then the directories that leaves empty
+	for p in $(filter $(ROS_NATIVE_PKGS),$(notdir $(wildcard $(ROS2_COLCON_BUILD)/*))); do \
+	  for f in install_manifest.txt install.log; do cat $(ROS2_COLCON_BUILD)/$$p/$$f 2>/dev/null; echo; done; \
+	  echo $(ROOT_DIR)/share/$$p; echo $(ROOT_DIR)/share/colcon-core/packages/$$p; \
+	done | sed -n 's|^$(ROOT_DIR)/|$(DEPLOY_DIR)/|p' | sort -u > $(ROS2_NATIVE_FILES)
+	xargs -r -d '\n' rm -rf < $(ROS2_NATIVE_FILES)
+	sed -n 's|/\([^/]*\)\.py$$|/__pycache__/\1.|p' $(ROS2_NATIVE_FILES) | \
+	  while read -r pre; do rm -f "$$pre"*.pyc; echo "$${pre%/*}/x"; done >> $(ROS2_NATIVE_FILES)
+	xargs -r -d '\n' -n1 dirname < $(ROS2_NATIVE_FILES) | sort -u | \
+	  xargs -r -d '\n' rmdir -p --ignore-fail-on-non-empty 2>/dev/null || true
+	@$(call echo_action,Removing the files the target does not need,$*)
+	# ROS_TARGET_EXCLUDE / ROS_TARGET_INCLUDE (files/<distro>/packages.mk): the
+	# deployed files matching an exclude and no include, then the directories that
+	# leaves empty
+	find $(DEPLOY_DIR)/bin $(DEPLOY_DIR)/lib $(DEPLOY_DIR)/share -not -type d \
+	  \( $(foreach p,$(ROS_TARGET_EXCLUDE),-path '$(p)' -o) -false \) \
+	  ! \( $(foreach p,$(ROS_TARGET_INCLUDE),-path '$(p)' -o) -false \) \
+	  > $(ROS2_EXCLUDED_FILES)
+	xargs -r -d '\n' rm -f < $(ROS2_EXCLUDED_FILES)
+	xargs -r -d '\n' -n1 dirname < $(ROS2_EXCLUDED_FILES) | sort -u | \
+	  xargs -r -d '\n' rmdir -p --ignore-fail-on-non-empty 2>/dev/null || true
 	cp files/$(ROS_DISTRO)/vxscript.$(TGT_BSP) $(DEPLOY_DIR)/vxscript
-	cp files/$(ROS_DISTRO)/cyclonedds.xml $(DEPLOY_DIR)/.
 	@$(MAKE_STAMP)
 	
 include $(WIND_USR_MK)/rules.packages.mk

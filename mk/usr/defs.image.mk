@@ -14,21 +14,32 @@
 
 IMAGE_DEPLOY_STAMPS = $(addprefix $(STAMP_DIR)/,$(addsuffix .deploy,$(DEFAULT_BUILD)))
 ROS2_IMG           ?= $(TOP_BUILDDIR)/ros2.img
+# The QEMU the image is tested with (pkg/sdk sdk.get-qemu, KEY=value): written by
+# `make qemu-env`, shipped with the image to the test jobs and into the toolkit
+# manifest.
+QEMU_ENV           ?= $(TOP_BUILDDIR)/qemu.env
 
-# build_fs - pack a bootable FAT32 image from $(TOP_BUILDDIR)/export/deploy.
+# build_fs - pack a bootable FAT32 image from $(TOP_BUILDDIR)/export/deploy, sized
+# to its content (mk/usr/image-size.sh).
 #   $(1) = output image path
-# Same body as before, just factored into a reusable macro so the `image` target
-# (in the top-level Makefile) is a thin `$(call build_fs,...)`. Defined here,
-# next to the image vars, matching the other mk/usr macros (python_prepare_deploy,
-# pkg_* in defs.autotools.mk).
+# The image is made and filled in a scratch dir under ${TMPDIR:-/tmp} (tmpfs on most
+# hosts) and moved to $(1) at the end: fusefat writes the image in many small
+# pieces, which on a spinning disk takes minutes to hours, in RAM seconds. The
+# scratch dir needs the image's size in free space (set TMPDIR for another place)
+# and is removed on every exit. Defined here, next to the image vars, like the other
+# mk/usr macros (python_prepare_deploy, pkg_* in defs.autotools.mk).
 define build_fs
 	mkdir -p $(dir $(1))
-	dd if=/dev/zero of=$(1) count=2048 bs=1M
-	mkfs.vfat -F 32 $(1)
-	mkdir -p $(TOP_BUILDDIR)/mount
-	fusefat -o rw+ $(1) $(TOP_BUILDDIR)/mount
-	cp --no-preserve=ownership -r -L $(TOP_BUILDDIR)/export/deploy/* $(TOP_BUILDDIR)/mount/. 2>/dev/null
-	fusermount -u $(TOP_BUILDDIR)/mount
+	set -e; \
+	T=$$(mktemp -d "$${TMPDIR:-/tmp}/ros2-image.XXXXXX"); \
+	trap 'fusermount -u "$$T/mount" 2>/dev/null || true; rm -rf "$$T"' EXIT; \
+	dd if=/dev/zero of="$$T/ros2.img" count=$$($(WIND_USR_MK)/image-size.sh $(TOP_BUILDDIR)/export/deploy) bs=1M; \
+	mkfs.vfat -F 32 "$$T/ros2.img"; \
+	mkdir "$$T/mount"; \
+	fusefat -o rw+ "$$T/ros2.img" "$$T/mount"; \
+	cp --no-preserve=ownership -r -L $(TOP_BUILDDIR)/export/deploy/* "$$T/mount/." 2>/dev/null; \
+	fusermount -u "$$T/mount"; \
+	mv -f "$$T/ros2.img" $(1)
 endef
 
 # Stamp-aware file rule: rebuild ros2.img only when a *.deploy stamp is newer.

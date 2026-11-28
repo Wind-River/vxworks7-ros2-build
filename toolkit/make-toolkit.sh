@@ -3,7 +3,7 @@
 # recipe). Invoked by `make toolkit` (mk/usr/defs.toolkit.mk) with these vars in
 # the environment:
 #
-#   TOP_BUILDDIR EXPORT_DIR ROOT_DIR PACKAGE_DIR BUILDSPECS_DIR
+#   TOP_BUILDDIR QEMU_ENV EXPORT_DIR ROOT_DIR PACKAGE_DIR BUILDSPECS_DIR
 #   ROS_DISTRO WIND_RELEASE_ID TGT_ARCH SDK_NAME
 #   SDK_OVERLAY_STAGE TOOLKIT_SRC_DIR TOOLKIT_TESTS_DIR TOOLKIT_STAGE TOOLKIT_TARBALL
 #
@@ -17,7 +17,8 @@
 #                       that would otherwise be export/deploy; not shipped loose)
 #   scripts/ host-shims/ .vscode/ README.md AGENTS.md - committed tooling
 #   tests/            - the harness on-target tests (main_script.exp, lib/, suites)
-#   manifest.json     - build recipe (keys == Makefile vars) + layer pin
+#   manifest.json     - build recipe (keys == Makefile vars) + layer pin + the
+#                       QEMU the image is tested with
 # then tars it to $TOOLKIT_TARBALL.
 set -euo pipefail
 
@@ -74,6 +75,15 @@ if [ -f "$RUST_TMPL" ]; then
   log "   staged rust-cargo-config.toml.template (Rust/rclrs support)"
 fi
 
+# vxworks colcon mixin template: the build's CMake arguments with their paths as
+# variables (ROOT_DIR, VX_CROSS_CMAKE_TOOLCHAINFILE, WIND_SDK_HOST_TOOLS, Python_*), so
+# a consumer outside this toolkit's layout (e.g. a Debian build) renders it with
+# envsubst for its own paths. The rendered copy is export/root/.colcon/mixin/default/.
+MIXIN_TMPL="$PACKAGE_DIR/ros2/files/$ROS_DISTRO/vxworks.mixin.template"
+[ -f "$MIXIN_TMPL" ] || die "vxworks.mixin.template missing: $MIXIN_TMPL"
+install -D -m0644 "$MIXIN_TMPL" "$STAGE/scripts/vxworks.mixin.template"
+log "   staged vxworks.mixin.template"
+
 # --- 4) manifest.json (keys == Makefile vars) + layer pin + build commit ----
 log "4) manifest.json"
 PKGMK="$PACKAGE_DIR/ros2/files/$ROS_DISTRO/packages.mk"
@@ -96,10 +106,14 @@ if [ -f "$LAYER_ENV" ]; then
 else
   log "   WARN: $LAYER_ENV missing (ROS 2 SDK built before it was recorded): layer commit unpinned"
 fi
+# the QEMU the image is tested with: written by `make qemu-env` next to ros2.img
+if [ ! -f "${QEMU_ENV:-}" ]; then
+  log "   WARN: ${QEMU_ENV:-qemu.env} missing (run 'make qemu-env'): no qemu in the manifest"
+fi
 if [ -f "$PKGMK" ] && [ -f "$GENMANIFEST" ]; then
   # generate-manifest.py positional args:
   #   mk ros_distro vx_rel vx_sdk arch layer_url layer_branch layer_commit \
-  #   [rust_target] [build_commit] [build_describe]
+  #   [rust_target] [build_commit] [build_describe] [qemu_env]
   python3 "$GENMANIFEST" \
       "$PKGMK" \
       "$ROS_DISTRO" \
@@ -112,6 +126,7 @@ if [ -f "$PKGMK" ] && [ -f "$GENMANIFEST" ]; then
       "${TGT_ARCH:-unknown}-wrs-vxworks" \
       "$BUILD_COMMIT" \
       "$BUILD_DESCRIBE" \
+      "${QEMU_ENV:-}" \
       > "$STAGE/manifest.json" \
     || log "   WARN: manifest generation failed (continuing)"
 else

@@ -39,7 +39,7 @@ Each suite numbers its tests from 01. The tables below describe the `ros2` suite
 | `test04-talker` | C++ `demo_nodes_cpp` talker (`Publishing`) + telnet listener (`I heard`) | `rmw_fastrtps_cpp` / SHM |
 | `test05-rclrs` | Rust `examples_rclrs_minimal_pub_sub` publisher/subscriber (`Publishing`) | `rmw_fastrtps_cpp` / SHM |
 | `test06-talker-udpv4` | Same talker/listener as test04 but forcing the UDPv4 builtin transport (no shared memory) | `rmw_fastrtps_cpp` / UDPv4 |
-| `test07-talker-cyclonedds` | Same talker/listener as test04 under CycloneDDS; points `CYCLONEDDS_URI` at the shipped `/usr/cyclonedds.xml` (loopback `127.0.0.1`) so the two RTPs discover each other | `rmw_cyclonedds_cpp` / loopback |
+| `test07-talker-cyclonedds` | Same talker/listener as test04 under CycloneDDS; points `CYCLONEDDS_URI` at `/usr/share/cyclonedds/cyclonedds-loopback.xml` (loopback `127.0.0.1`, installed by `cyclonedds`, layer patch 0002) so the two RTPs discover each other | `rmw_cyclonedds_cpp` / loopback |
 | `test99-sros2` | SROS 2 secure pub/sub: talker (`Publishing`) + telnet listener (`I heard`), each with its enclave, `ROS_SECURITY_STRATEGY=Enforce`; **skips** if `/usr/demo_keystore/public` has no `ca.cert.pem` | `rmw_fastrtps_cpp` / UDPv4 |
 
 Transport env is set **per-RTP**, so pub/sub tests set `RMW_IMPLEMENTATION` (and the
@@ -52,7 +52,9 @@ the talker publishes but the listener stays silent.
 ## Prerequisites
 
 - QEMU (`qemu-system-x86_64` for x86; a GENET+SD-patched `qemu-system-aarch64` for
-  raspi4b — see *Targets* below)
+  raspi4b — see *Targets* below). Which QEMU a release is tested with is set in
+  `pkg/sdk/files/<release>/defs.sdk.mk` (`QEMU_REPO_<arch>`, `QEMU_RELEASE_<arch>`);
+  `make qemu-env` prints it for the sourced SDK.
 - A valid `ros2.img` disk image in the current directory or passed as an argument
 - VxWorks kernel image available at `$WIND_SDK_HOME/vxsdk/bsps/**/vxWorks` (x86) or
   `**/uVxWorks` (raspi4b)
@@ -111,7 +113,7 @@ tuned per target and controlled by these env vars:
 
 ```bash
 source /path/to/wrsdk-vxworks7-qemu/sdkenv.sh
-./tests/main_script.exp output/ros2.img ros2
+./tests/main_script.exp output.itl_generic/ros2.img ros2
 ```
 
 **aarch64 / raspi4b** — needs a QEMU with the BCM2838 GENET + SD→emmc2 model
@@ -123,14 +125,14 @@ default timeout accounts for that.
 cd <harness>
 source ~/Downloads/wrsdk-vxworks7-raspberrypi4b-1.9.0/sdkenv.sh
 VX_QEMU=/path/to/patched/qemu-system-aarch64 \
-  ./tests/main_script.exp output-rpi-4/ros2.img
+  ./tests/main_script.exp output.rpi_4/ros2.img
 ```
 
 Run a single test (recommended on raspi4, since TCG boot is slow):
 
 ```bash
 VX_QEMU=/path/to/patched/qemu-system-aarch64 \
-  ./tests/main_script.exp output-rpi-4/ros2.img ros2/test02-timer_lambda
+  ./tests/main_script.exp output.rpi_4/ros2.img ros2/test02-timer_lambda
 ```
 
 The raspi4 boot line is passed via QEMU `-append` (lands in the dtb `/chosen/bootargs`,
