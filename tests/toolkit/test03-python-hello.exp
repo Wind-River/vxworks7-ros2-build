@@ -9,9 +9,13 @@
 # We run it via `ros2 run` (like the baked-in Python tests, e.g. ros2/test03). The
 # converted wrapper uses importlib.metadata, which re-scans sys.path live. Three
 # env vars make a /bd0a-relocated package resolvable (verified on target):
-#   AMENT_PREFIX_PATH=/usr:/bd0a                 (/usr FIRST: base ROS 2 ament index)
-#   LD_LIBRARY_PATH=/usr/lib:/bd0a/lib           (so the node's .so deps load)
-#   PYTHONPATH=/bd0a/lib/python3.9/site-packages (/usr is python's default site already)
+#   AMENT_PREFIX_PATH=/opt/ros/lyrical:/bd0a     (the base ROS 2 ament index FIRST)
+#   LD_LIBRARY_PATH=/opt/ros/lyrical/lib;/usr/lib;/bd0a/lib   (so the node's .so deps load)
+#   PYTHONPATH=/opt/ros/lyrical/lib/python3.9/site-packages;/bd0a/lib/python3.9/site-packages
+#                                                (";": the interpreter splits PYTHONPATH at start-up on
+#                                                 ";" on VxWorks, although os.pathsep is ":")
+#                                                (rclpy and the base ROS 2 modules, then /bd0a;
+#                                                 /usr is python's default site already)
 # The node does rclpy.init() + create_node(), prints the marker, shuts down.
 #
 # Python startup on the target is slow, so use a long timeout. If ros2 run can't
@@ -21,14 +25,14 @@ proc test03-python-hello {} {
 
     # Python startup is slow; raspi4b (TCG, Python from the USB disk) took ~12 min
     set timeout [expr {[qemu::target] eq "rpi4" ? 1800 : 600}]
-    # Add /bd0a to the target defaults. AMENT_PREFIX_PATH keeps /usr FIRST so the
+    # Add /bd0a to the target defaults. AMENT_PREFIX_PATH keeps /opt/ros/lyrical FIRST so the
     # base ROS 2 ament index resolves; LD_LIBRARY_PATH adds /bd0a/lib for the
-    # node's shared-lib deps; PYTHONPATH only needs /bd0a (python's default site is
-    # already /usr/lib/python3.9/site-packages). Replacing (not adding) /usr would
-    # drop rclpy/rosidl/rmw -> SIGSEGV.
-    vxworks::set_env $qemu::spawn_id "AMENT_PREFIX_PATH=/usr:/bd0a"
-    vxworks::set_env $qemu::spawn_id "LD_LIBRARY_PATH=/usr/lib:/bd0a/lib"
-    vxworks::set_env $qemu::spawn_id "PYTHONPATH=/bd0a/lib/python3.9/site-packages"
+    # node's shared-lib deps; PYTHONPATH adds /bd0a to the ROS 2 site-packages
+    # (python's default site is already /usr/lib/python3.9/site-packages). Replacing
+    # (not adding) /opt/ros/lyrical would drop rclpy/rosidl/rmw -> SIGSEGV.
+    vxworks::set_env $qemu::spawn_id "AMENT_PREFIX_PATH=/opt/ros/lyrical:/bd0a"
+    vxworks::set_env $qemu::spawn_id "LD_LIBRARY_PATH=/opt/ros/lyrical/lib;/usr/lib;/bd0a/lib"
+    vxworks::set_env $qemu::spawn_id "PYTHONPATH=/opt/ros/lyrical/lib/python3.9/site-packages;/bd0a/lib/python3.9/site-packages"
     vxworks::send_cmd $qemu::spawn_id "python3 ros2 run hello_python hello_python"
     # Anchor to THIS run: wait for the launch line first, so a stale marker from an
     # earlier run can't produce a false PASS.

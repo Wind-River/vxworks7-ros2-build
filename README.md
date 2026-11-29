@@ -336,6 +336,15 @@ $ sudo cp -r -L ./output.itl_generic/export/deploy/* ~/tmp/mount/.
 $ sudo umount ~/tmp/mount
 ```
 
+### List the built ROS 2 packages
+
+```bash
+$ make ros2-packages-list      # after make fs: output.itl_generic/ros2-packages.md
+```
+
+The Markdown list has each package's version and license, and whether it is on the
+target. See also [supported platforms](docs/supported-platforms.md).
+
 ### Run `x86_64 QEMU`
 
 ```bash
@@ -345,14 +354,23 @@ sudo qemu-system-x86_64 -m 2G -machine q35 -cpu Nehalem -kernel ~/Downloads/wrsd
 -device ich9-ahci,id=ahci -drive file=./output.itl_generic/ros2.img,if=none,id=ros2disk,format=raw -device ide-hd,drive=ros2disk,bus=ahci.0
 ```
 
-The HDD image will be mounted inside VxWorks under the `/usr` directory
+The HDD image is mounted inside VxWorks under the `/usr` directory, and its `opt`
+directory under `/opt`. ROS 2 is in `/opt/ros/lyrical`, as in the Debian build;
+everything else (the SDK runtime libraries, `unixextra`, the target Python modules)
+is in `/usr`. `/usr/vxscript` sets `LD_LIBRARY_PATH`, `VXE_PATH`, `AMENT_PREFIX_PATH` and
+`PYTHONPATH` for both.
 
 ```bash
 -> ls "/usr"
 /usr/bin
 /usr/lib
 /usr/share
+/usr/opt
 /usr/vxscript
+-> ls "/opt/ros/lyrical"
+/opt/ros/lyrical/bin
+/opt/ros/lyrical/lib
+/opt/ros/lyrical/share
 ```
 
 ### Telnet to the VxWorks QEMU target
@@ -376,7 +394,7 @@ It is possible to run examples by directly invoking binaries
 
 ```bash
 -> cmd
-[vxWorks *]# /usr/lib/examples_rclcpp_minimal_timer/timer_lambda
+[vxWorks *]# /opt/ros/lyrical/lib/examples_rclcpp_minimal_timer/timer_lambda
 Launching process 'timer_lambda' ...
 Process 'timer_lambda' (process Id = 0xffff80000046f070) launched.
 [INFO] [minimal_timer]: Hello, world!
@@ -402,20 +420,20 @@ It is possible to run examples by directly invoking Python scripts. First, figur
 [vxWorks *]# python3 ros2 pkg executables --full-path demo_nodes_py
  Launching process 'python3' ...
  Process 'python3' (process Id = 0xffff80000046f070) launched.
-/usr/lib/demo_nodes_py/add_two_ints_client
-/usr/lib/demo_nodes_py/add_two_ints_client_async
-/usr/lib/demo_nodes_py/add_two_ints_server
-/usr/lib/demo_nodes_py/listener
-/usr/lib/demo_nodes_py/listener_qos
-/usr/lib/demo_nodes_py/listener_serialized
-/usr/lib/demo_nodes_py/talker
-/usr/lib/demo_nodes_py/talker_qos
+/opt/ros/lyrical/lib/demo_nodes_py/add_two_ints_client
+/opt/ros/lyrical/lib/demo_nodes_py/add_two_ints_client_async
+/opt/ros/lyrical/lib/demo_nodes_py/add_two_ints_server
+/opt/ros/lyrical/lib/demo_nodes_py/listener
+/opt/ros/lyrical/lib/demo_nodes_py/listener_qos
+/opt/ros/lyrical/lib/demo_nodes_py/listener_serialized
+/opt/ros/lyrical/lib/demo_nodes_py/talker
+/opt/ros/lyrical/lib/demo_nodes_py/talker_qos
 ```
 
 Then invoke the Python interpreter and pass the script as a parameter
 
 ```bash
-[vxWorks *]# python3 /usr/lib/demo_nodes_py/talker
+[vxWorks *]# python3 /opt/ros/lyrical/lib/demo_nodes_py/talker
 [INFO] [talker]: Publishing: "Hello World: 0"
 [INFO] [talker]: Publishing: "Hello World: 1"
 ```

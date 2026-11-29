@@ -21,6 +21,13 @@
 
 # SYNOPSIS        variables for ROS 2 packages
 
+# ROS_INSTALL_DIR - where the ROS 2 install tree lives: below ROOT_DIR on the build
+# host (colcon --install-base; the ROS 2 SDK) and below the target root (the image,
+# /opt/ros/<distro> on the target), as in the Debian build. Everything that is not
+# ROS 2 (the SDK runtime libraries, unixextra, the target Python modules) stays in
+# /usr. pkg/ros2/Makefile: ROS_PREFIX, ROS_DEPLOY.
+ROS_INSTALL_DIR=opt/ros/$(ROS_DISTRO)
+
 # ROS2_VENDORS — third-party-lib vendor packages (from ros2-vendors.repos) that
 # must build and install into the sysroot BEFORE the main ROS2 workspace, because
 # their consumers reference the libs by SYSTEM/rosdep name (liborocos-kdl, lz4,

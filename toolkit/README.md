@@ -34,6 +34,7 @@ All paths in this document are relative to that toolkit root.
 |------|------|
 | `export/root/` | the ROS 2 SDK (build your app against this) |
 | `ros2.img` | bootable VxWorks target image (contains the ROS 2 runtime) |
+| `ros2-packages.md` | the ROS 2 packages built, with version and license; the ones on the target (in `ros2.img`) are marked `yes` |
 | `scripts/ros2sdkenv.sh` | source to set up the build env (toolchain + ROS 2 SDK + `vxworks` mixin) |
 | `scripts/ros2sdk-prepare.sh` | one-time: relocate the ROS 2 SDK to this location + sanity-check |
 | `scripts/selftest-build.sh` | build a C++/Rust/Python hello node and stage it on a USB dir to verify the toolkit (`--lang`) |

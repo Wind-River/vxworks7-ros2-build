@@ -56,10 +56,12 @@ GET_PIP="$WORK/get-pip-url"; : > "$GET_PIP"
 # Each step function records the files it added (in $STEPS/<nn>-<step>), so the
 # inventory lists them per step and ros2sdk-prepare.sh applies them per step.
 STEPS="$WORK/steps"; mkdir -p "$STEPS"; STEP_NO=0
-snapshot() { ( cd "$OV" && find . \( -type f -o -type l \) | sort ) > "$WORK/before"; }
+# LC_ALL=C: sort and comm must agree on the order; in the locale (C.UTF-8) uutils
+# coreutils 0.10 (Ubuntu 26.04) comm rejects what its sort wrote ("not in sorted order")
+snapshot() { ( cd "$OV" && find . \( -type f -o -type l \) | LC_ALL=C sort ) > "$WORK/before"; }
 record()   { # record <step>: save the files added since snapshot to $STEPS
   STEP_NO=$((STEP_NO + 1))
-  ( cd "$OV" && find . \( -type f -o -type l \) | sort ) | comm -13 "$WORK/before" - \
+  ( cd "$OV" && find . \( -type f -o -type l \) | LC_ALL=C sort ) | LC_ALL=C comm -13 "$WORK/before" - \
     | sed 's#^\./##' > "$STEPS/$(printf '%02d' "$STEP_NO")-$1"
 }
 listed()   { tr '\n' ' ' < "$(ls "$STEPS"/*-"$1")"; }   # files recorded for <step>

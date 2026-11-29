@@ -43,6 +43,7 @@ make toolkit     # pack the toolkit tarball
 ## Test
 
 ```bash
+make tests                                                     # the ros2 suite on output.<bsp>/ros2.img
 tests/main_script.exp output.<bsp>/ros2.img                    # the ros2 suite
 tests/main_script.exp output.<bsp>/ros2.img ros2/test04-talker # one test
 VX_USB=<dir> tests/main_script.exp output.<bsp>/ros2.img toolkit

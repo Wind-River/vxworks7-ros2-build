@@ -113,8 +113,8 @@ ros2_sdk_check() {
   OLD_ROOT="$(mixin_arg -DCMAKE_FIND_ROOT_PATH=)"
   OLD_TC="$(mixin_arg -DCMAKE_TOOLCHAIN_FILE=)"; OLD_TC="${OLD_TC%/*}"
   OLD_SDK="$(mixin_arg -DCMAKE_MAKE_PROGRAM)"; OLD_SDK="${OLD_SDK%%/vxsdk/*}"
-  # the build's output dir (export/root's grandparent): holds the colcon workspace
-  OLD_TOP="${OLD_ROOT%/export/root}"; [ "$OLD_TOP" != "$OLD_ROOT" ] || OLD_TOP=""
+  # the build's output dir (above export/root[/opt/ros/<distro>]): holds the colcon workspace
+  OLD_TOP="${OLD_ROOT%/export/root*}"; [ "$OLD_TOP" != "$OLD_ROOT" ] || OLD_TOP=""
   NEW_TC="$WIND_SDK_HOME/vxsdk/sysroot/mk"
   log "ros2 sdk: export/root ${OLD_ROOT:-<none>} -> $ROOT"
   log "ros2 sdk: toolchain   ${OLD_TC:-<none>} -> $NEW_TC"
@@ -291,8 +291,8 @@ rust_cargo_config_relocate() {
   fi
   command -v envsubst >/dev/null 2>&1 || { log "rust cargo config: WARN: envsubst missing - not rendered"; return 0; }
   mkdir -p "$(dirname "$out")"
-  ROOT_DIR="$ROOT" ROS2_RUST_CRATES_DIR="$WIND_CC_SYSROOT/usr/rust/vxworks-crates" \
-    envsubst '${ROOT_DIR} ${ROS2_RUST_CRATES_DIR}' < "$tmpl" > "$out"
+  ROS_PREFIX="$ROOT" ROS2_RUST_CRATES_DIR="$WIND_CC_SYSROOT/usr/rust/vxworks-crates" \
+    envsubst '${ROS_PREFIX} ${ROS2_RUST_CRATES_DIR}' < "$tmpl" > "$out"
   grep -q '\${' "$out" && die "rust cargo config: unrendered variables left in $out"
   log "rust cargo config: rendered -> $out"
 }

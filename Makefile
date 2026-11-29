@@ -14,6 +14,8 @@ include $(WIND_USR_MK)/defs.fs.mk
 include $(WIND_USR_MK)/defs.image.mk
 include $(WIND_USR_MK)/defs.sdk_overlay.mk
 include $(WIND_USR_MK)/defs.toolkit.mk
+include $(WIND_USR_MK)/defs.ros2-packages-list.mk
+include $(WIND_USR_MK)/defs.tests.mk
 include $(WIND_USR_MK)/defs.info.mk
 include $(WIND_USR_MK)/defs.examples.mk
 
@@ -36,7 +38,7 @@ DEFAULT_BUILD ?= sdk unixextra ros2
 endif
 endif
 
-.PHONY: examples image fs sdk-overlay toolkit info qemu-env
+.PHONY: examples image fs sdk-overlay toolkit ros2-packages-list tests info qemu-env
 
 all: $(DOWNLOADS_DIR) $(STAMP_DIR) $(EXPORT_DIR)
 	for p in $(DEFAULT_BUILD); do $(MAKE) -C pkg/$$p $$p.install || exit 1; done;
@@ -73,6 +75,16 @@ qemu-env:
 # toolkit - assemble the ROS 2 VxWorks SDK delivery kit (defs.toolkit.mk::build_toolkit).
 toolkit: $(SDK_OVERLAY_STAGE)/install-sdk-overlay.sh
 	$(call build_toolkit)
+
+# ros2-packages-list - list the ROS 2 packages the build installed, from the install
+# tree: $(ROS2_PACKAGES_LIST) (defs.ros2-packages-list.mk::ros2_packages_list).
+ros2-packages-list:
+	$(call ros2_packages_list)
+
+# tests - run the on-target tests on QEMU against $(ROS2_IMG): TESTS (default the
+# ros2 suite), VX_USB for the suites that need it (defs.tests.mk::run_tests).
+tests:
+	$(call run_tests)
 
 # examples - build the example container images (defs.examples.mk::build_examples).
 examples: fs

@@ -10,11 +10,11 @@
 proc test02-rust-hello {} {
     test_header "SDK-toolkit Rust hello (rclrs toolkit self-test)"
 
-    # Point the loader + ament index at /bd0a (plus the baked /usr base). The rclrs
+    # Point the loader + ament index at /bd0a (plus the baked ROS 2 base /opt/ros/lyrical). The rclrs
     # RTP links ROS 2 .so deps that live under /bd0a/lib; keep /usr so base libs
     # still resolve. (Same env contract as the C++/Python self-tests.)
-    vxworks::set_env $qemu::spawn_id "AMENT_PREFIX_PATH=/usr:/bd0a"
-    vxworks::set_env $qemu::spawn_id "LD_LIBRARY_PATH=/usr/lib:/bd0a/lib"
+    vxworks::set_env $qemu::spawn_id "AMENT_PREFIX_PATH=/opt/ros/lyrical:/bd0a"
+    vxworks::set_env $qemu::spawn_id "LD_LIBRARY_PATH=/opt/ros/lyrical/lib;/usr/lib;/bd0a/lib"
     vxworks::send_cmd $qemu::spawn_id "/bd0a/lib/hello_rust/hello_rust"
     expect {
         -exact {Hello from Rust, world!} {

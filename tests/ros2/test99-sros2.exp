@@ -60,7 +60,7 @@ proc sros2_pubsub {} {
     vxworks::set_env $tid "ROS_SECURITY_STRATEGY=Enforce"
     sros2_rmw_env $tid
     vxworks::run_node $tid \
-        "/usr/lib/demo_nodes_cpp/listener --ros-args --enclave /talker_listener/listener" \
+        "/opt/ros/lyrical/lib/demo_nodes_cpp/listener --ros-args --enclave /talker_listener/listener" \
         "Found security directory" 1
     set code [catch {vxworks::run_node_wait $tid "I heard" 3} err opts]
     # stops the listener (Ctrl-C) and leaves the telnet shell, pass or fail

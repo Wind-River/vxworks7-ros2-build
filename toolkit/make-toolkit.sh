@@ -50,9 +50,25 @@ cp -a "$SDK_OVERLAY_STAGE" "$STAGE/sdk-overlay"
 log "2) export/root + ros2.img (copying built artifacts)"
 [ -d "$ROOT_DIR" ]              || die "export/root missing ($ROOT_DIR) - run 'make'"
 [ -f "$TOP_BUILDDIR/ros2.img" ] || die "ros2.img missing - run 'make image'"
+# the ROS 2 install tree: $ROOT_DIR/opt/ros/<distro> (pkg/ros2 ROS_INSTALL_DIR), or
+# ROOT_DIR itself when the distro does not use it. It ships as export/root: the
+# toolkit relocates it (ros2sdk-prepare.sh), so the path it was built at does not matter.
+ROS_PREFIX="$ROOT_DIR"
+if compgen -G "$ROOT_DIR/opt/ros/*" >/dev/null; then
+  [ "$(ls -d "$ROOT_DIR"/opt/ros/* | wc -l)" -eq 1 ] \
+    || die "more than one ROS 2 install tree in $ROOT_DIR/opt/ros: $(ls "$ROOT_DIR/opt/ros" | tr '\n' ' ')"
+  ROS_PREFIX="$(ls -d "$ROOT_DIR"/opt/ros/*)"
+fi
 mkdir -p "$STAGE/export"
-cp -a "$ROOT_DIR"   "$STAGE/export/root"
+cp -a "$ROS_PREFIX" "$STAGE/export/root"
 cp -a "$TOP_BUILDDIR/ros2.img" "$STAGE/ros2.img"
+# the list of the ROS 2 packages (make ros2-packages-list): which are built, which are
+# on the target. Made from export/deploy, which the toolkit does not ship.
+if [ -f "$TOP_BUILDDIR/ros2-packages.md" ]; then
+  cp -a "$TOP_BUILDDIR/ros2-packages.md" "$STAGE/ros2-packages.md"
+else
+  log "   WARN: $TOP_BUILDDIR/ros2-packages.md missing (run 'make ros2-packages-list'): no package list in the toolkit"
+fi
 
 # --- 3) committed tooling (scripts, shims, vscode, README, AGENTS) + the tests
 log "3) scripts/ host-shims/ .vscode/ README.md AGENTS.md tests/"
@@ -76,7 +92,7 @@ if [ -f "$RUST_TMPL" ]; then
 fi
 
 # vxworks colcon mixin template: the build's CMake arguments with their paths as
-# variables (ROOT_DIR, VX_CROSS_CMAKE_TOOLCHAINFILE, WIND_SDK_HOST_TOOLS, Python_*), so
+# variables (ROS_PREFIX, VX_CROSS_CMAKE_TOOLCHAINFILE, WIND_SDK_HOST_TOOLS, Python_*), so
 # a consumer outside this toolkit's layout (e.g. a Debian build) renders it with
 # envsubst for its own paths. The rendered copy is export/root/.colcon/mixin/default/.
 MIXIN_TMPL="$PACKAGE_DIR/ros2/files/$ROS_DISTRO/vxworks.mixin.template"
@@ -99,7 +115,7 @@ BUILD_DESCRIBE="$(git -C "$REPO_DIR" describe --tags --match "$ROS_DISTRO-${WIND
                   --always --dirty 2>/dev/null || true)"
 # the layer the ROS 2 SDK was built from: recorded by pkg/ros2 (ros2.unpack) in
 # export/root; it overrides the PKG_LAYER_* defaults from the environment
-LAYER_ENV="$ROOT_DIR/share/vxworks7-layer-for-ros2.env"
+LAYER_ENV="$ROS_PREFIX/share/vxworks7-layer-for-ros2.env"
 if [ -f "$LAYER_ENV" ]; then
   # shellcheck disable=SC1090
   . "$LAYER_ENV"

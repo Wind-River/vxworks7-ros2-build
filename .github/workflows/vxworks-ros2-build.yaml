@@ -138,7 +138,7 @@ jobs:
             -v /tmp/wrsdk:/wrsdk \
             -v ${{ github.workspace }}:/work \
             vxros2build:${{ env.ros_distro }} \
-            /bin/bash -c 'set -- /wrsdk/sdkenv.sh; . /wrsdk/sdkenv.sh && make fs sdk-overlay qemu-env -C /work'
+            /bin/bash -c 'set -- /wrsdk/sdkenv.sh; . /wrsdk/sdkenv.sh && make fs sdk-overlay qemu-env ros2-packages-list -C /work'
 
       # the output dir the build made: output.<bsp> (Makefile TOP_BUILDDIR), the
       # only one in a fresh checkout
@@ -209,6 +209,7 @@ jobs:
           path: |
             ${{ github.workspace }}/${{ env.BUILDDIR }}/ros2.img
             ${{ github.workspace }}/${{ env.BUILDDIR }}/qemu.env
+            ${{ github.workspace }}/${{ env.BUILDDIR }}/ros2-packages.md
             ${{ github.workspace }}/*xWorks*
             ${{ github.workspace }}/*.dtb
 
