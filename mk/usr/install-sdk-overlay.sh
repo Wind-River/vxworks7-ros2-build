@@ -39,11 +39,15 @@ set +u
 source "$WRSDK/sdkenv.sh"
 set -u
 export WIND_CC_SYSROOT="${WIND_CC_SYSROOT:-$WIND_SDK_CC_SYSROOT}"
-PY39="$WRSDK/$HOSTBIN_REL/python3.9"   # in the vanilla SDK; python3 comes with python_fix
+# the SDK's python3.<minor>: in the vanilla SDK, named by the overlay's python3
+# link (python_fix_overlay); python3 itself comes with python_fix
+PY_NAME="$(readlink "$OV/$HOSTBIN_REL/python3")" || die "no python3 link in $OV/$HOSTBIN_REL"
+PY_SDK="$WRSDK/$HOSTBIN_REL/$PY_NAME"
+[ -x "$PY_SDK" ] || die "$PY_NAME is not in the SDK ($PY_SDK)"
 PY="$WRSDK/$HOSTBIN_REL/python3"
 
 # inventory access: step <name> <key> prints that step's list (one item per line)
-step() { "$PY39" -c 'import json,sys
+step() { "$PY_SDK" -c 'import json,sys
 v=json.load(open(sys.argv[1]))["steps"][sys.argv[2]].get(sys.argv[3], [])
 print("\n".join(v) if isinstance(v, list) else v)' "$OV_JSON" "$1" "$2"; }
 # copy a step's files from files/ into the SDK (keeps symlinks + perms)
@@ -61,11 +65,11 @@ sdk_match_check() {
   # the overlay's value for each key against this SDK's own
   local want have k
   for k in name release bsp; do
-    want="$("$PY39" -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk"].get(sys.argv[2], ""))' "$OV_JSON" "$k")"
+    want="$("$PY_SDK" -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk"].get(sys.argv[2], ""))' "$OV_JSON" "$k")"
     case "$k" in
       name)    have="$(cat "$WRSDK/sdk.version" 2>/dev/null || basename "$WRSDK")" ;;
       release) have="$(sed -n 's/^_WRS_CONFIG_CORE_RELEASE=//p' "$WIND_CC_SYSROOT/h/config/auto.conf" 2>/dev/null)" ;;
-      bsp)     have="$("$PY39" -c 'import json,sys; print(json.load(open(sys.argv[1])).get("bsp", ""))' "$WRSDK/sdk.json" 2>/dev/null)" ;;
+      bsp)     have="$("$PY_SDK" -c 'import json,sys; print(json.load(open(sys.argv[1])).get("bsp", ""))' "$WRSDK/sdk.json" 2>/dev/null)" ;;
     esac
     [ "$have" = "$want" ] || die "SDK mismatch ($k): overlay is for '$want', this SDK is '${have:-unknown}'"
   done
@@ -77,7 +81,7 @@ sdk_fix_install() {
   copy_files sdk_fix
   # move the SDK files the ROS 2 SDK replaces aside, as the build did
   # (<3pp>/<tree>/X -> <3pp>/.removed/<tree>/X); reversible, idempotent
-  step sdk_fix removed | "$PY39" -c 'import os, shutil, sys
+  step sdk_fix removed | "$PY_SDK" -c 'import os, shutil, sys
 sdk = sys.argv[1]; n = 0
 for rel in (l.strip() for l in sys.stdin):
     src = os.path.join(sdk, rel)
@@ -114,7 +118,7 @@ python_fix_install() {
     else wget -q -O "$gp" "$url"; fi || die "python_fix: downloading get-pip.py failed"
     "$PY" "$gp" || die "python_fix: get-pip.py failed"
     rm -f "$gp"
-    sed -i '1s|^#!.*|#!/usr/bin/env python3|' "$bin/pip" "$bin/pip3" "$bin/pip3.9"
+    sed -i '1s|^#!.*|#!/usr/bin/env python3|' "$bin/pip" "$bin/pip3" "$bin/pip${PY_NAME#python}"
   fi
   [ -x "$PY" ] && [ -x "$bin/pip3" ] || die "python_fix: python3/pip3 missing"
 }

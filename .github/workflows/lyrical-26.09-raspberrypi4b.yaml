@@ -1,0 +1,34 @@
+name: "Lyrical 26.09 Raspberry Pi 4B Build"
+
+on:
+  schedule:
+    - cron: '0 7 * * 0'  # every Sunday at 07:00 UTC
+
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "run tests"
+        type: boolean
+        default: true
+      toolkit:
+        description: "build toolkit"
+        type: boolean
+        default: true
+      debug:
+        description: "enable debug mode"
+        type: boolean
+        default: false
+
+jobs:
+  build-lyrical-rpi4b:
+    uses: ./.github/workflows/vxworks-ros2-build.yaml
+    with:
+      ros_distro: lyrical
+      vxworks: "26.09"
+      sdk: raspberrypi4b
+      # On manual dispatch use the checkbox values; on schedule inputs.* is empty
+      # so fall back to: test on, toolkit on. (Compare to 'true' as a string to
+      # avoid the `false || true` short-circuit gotcha with boolean inputs.)
+      test: ${{ github.event_name != 'workflow_dispatch' || inputs.test == true }}
+      toolkit: ${{ github.event_name != 'workflow_dispatch' || inputs.toolkit == true }}
+      debug: ${{ github.event_name == 'workflow_dispatch' && inputs.debug == true }}

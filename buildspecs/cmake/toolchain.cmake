@@ -93,6 +93,16 @@ if (VX_TARGET_TYPE STREQUAL "RTP")
     # set VxWorks user header path
     set(__VXWORKS_LIBRARY_PATH__
         /usr/lib/common)
+
+    # Export the dynamic loader functions (_rtld_dlopen, _rtld_dladdr, ...) from
+    # every executable. They come from the static libdl.a, so they live in the
+    # executable, and the linker exports only those that a shared library on the
+    # executable's own link line uses. A library loaded later with dlopen (e.g. the
+    # VxWorks 26.09 libcrypto.so.3, which needs _rtld_dladdr) finds no others.
+    # add_link_options, not CMAKE_EXE_LINKER_FLAGS_INIT: a -DCMAKE_EXE_LINKER_FLAGS
+    # (e.g. from a colcon mixin) replaces the _INIT value.
+    add_link_options(
+        "$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:-Wl,--export-dynamic-symbol=_rtld_*>")
 endif()
 
 set (__VXWORKS_INSTALL_PREFIX__ $ENV{WIND_CC_SYSROOT}${__VXWORKS_PREFIX_PATH__})

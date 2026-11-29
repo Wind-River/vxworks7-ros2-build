@@ -10,20 +10,9 @@ include $(WIND_USR_MK)/defs.common.mk
 include $(WIND_USR_MK)/defs.packages.mk
 include $(WIND_USR_MK)/defs.vxworks.mk
 include $(WIND_USR_MK)/defs.python.mk
-include $(WIND_USR_MK)/defs.fs.mk
-include $(WIND_USR_MK)/defs.image.mk
-include $(WIND_USR_MK)/defs.sdk_overlay.mk
-include $(WIND_USR_MK)/defs.toolkit.mk
-include $(WIND_USR_MK)/defs.ros2-packages-list.mk
-include $(WIND_USR_MK)/defs.tests.mk
-include $(WIND_USR_MK)/defs.info.mk
-include $(WIND_USR_MK)/defs.examples.mk
-
-# The included modules define file rules (e.g. $(ROS2_IMG) in defs.image.mk)
-# that make reads BEFORE `all` below; the first explicit rule would otherwise
-# become the default goal. Pin it so a bare `make` always builds everything.
-.DEFAULT_GOAL := all
-
+# DEFAULT_BUILD before the phase modules: defs.image.mk expands it in the
+# $(ROS2_IMG) prerequisites when it is read (needs WIND_RELEASE_ID from
+# defs.vxworks.mk).
 ifeq ($(ROS_DISTRO),)
 $(error Please export ROS_DISTRO)
 endif
@@ -37,6 +26,20 @@ else
 DEFAULT_BUILD ?= sdk unixextra ros2
 endif
 endif
+
+include $(WIND_USR_MK)/defs.fs.mk
+include $(WIND_USR_MK)/defs.image.mk
+include $(WIND_USR_MK)/defs.sdk_overlay.mk
+include $(WIND_USR_MK)/defs.toolkit.mk
+include $(WIND_USR_MK)/defs.ros2-packages-list.mk
+include $(WIND_USR_MK)/defs.tests.mk
+include $(WIND_USR_MK)/defs.info.mk
+include $(WIND_USR_MK)/defs.examples.mk
+
+# The included modules define file rules (e.g. $(ROS2_IMG) in defs.image.mk)
+# that make reads BEFORE `all` below; the first explicit rule would otherwise
+# become the default goal. Pin it so a bare `make` always builds everything.
+.DEFAULT_GOAL := all
 
 .PHONY: examples image fs sdk-overlay toolkit ros2-packages-list tests info qemu-env
 
@@ -115,5 +118,4 @@ distclean: clean
 
 clean: clean_buildstamps
 	for p in $(DEFAULT_BUILD); do rm -rf $(BUILD_DIR)/$$p; done;
-
 

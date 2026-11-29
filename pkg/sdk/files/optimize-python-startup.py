@@ -21,9 +21,11 @@
 #      version, or timestamp-checked and stale once the files are copied);
 #   b. compiles all .py to unchecked-hash .pyc, which the target loads as-is
 #      without revalidating or recompiling (--no-compile skips a and b);
-#   c. rewrites the EASY-INSTALL launchers directly in <root>/bin and in every
-#      <root>/lib/*/ into importlib.metadata wrappers that resolve the same
-#      single entry point. Other files are left untouched.
+#   c. rewrites the EASY-INSTALL launchers directly in <prefix>/bin and in every
+#      <prefix>/lib/*/ into importlib.metadata wrappers that resolve the same
+#      single entry point, for <root> and every directory below it that has a
+#      bin/ (e.g. <root>/opt/ros/<distro>); site-packages trees are not searched.
+#      Other files are left untouched.
 #
 # Idempotent. Best-effort: a file that fails to compile is reported, not fatal.
 # Exit status: 0 on success, 2 on bad arguments.
@@ -49,8 +51,10 @@ from importlib.metadata import entry_points
 
 def _load():
     eps = entry_points()
-    # Python 3.9: entry_points() returns a dict keyed by group.
-    for ep in eps.get(%r, []):
+    # Python 3.10+: EntryPoints.select (3.12 dropped the dict interface);
+    # Python 3.9: a dict keyed by group.
+    group = eps.select(group=%r) if hasattr(eps, 'select') else eps.get(%r, [])
+    for ep in group:
         if ep.name == %r:
             return ep.load()
     raise RuntimeError("entry point %r in group %r not found")
@@ -85,24 +89,38 @@ def convert_dir(bin_dir):
             shebang = '#!/usr/bin/env python3'
         with open(path, 'w') as fh:
             fh.write(WRAPPER % (shebang, ep_name, group, dist,
-                                group, ep_name, ep_name, group))
+                                group, group, ep_name, ep_name, group))
         os.chmod(path, 0o755)
         converted += 1
     return converted
 
 
+def prefixes(root):
+    """<root> plus every directory below it that has a bin/ (an install prefix,
+    e.g. <root>/opt/ros/<distro>). Python package trees are not searched."""
+    found = [root]
+    for d, subdirs, _files in os.walk(root):
+        subdirs[:] = sorted(s for s in subdirs
+                            if s not in ('site-packages', 'dist-packages', '__pycache__')
+                            and not os.path.islink(os.path.join(d, s)))
+        if d != root and os.path.isdir(os.path.join(d, 'bin')):
+            found.append(d)
+    return found
+
+
 def launcher_dirs(root):
-    """<root>/bin plus every <root>/lib/*/ directory."""
+    """<prefix>/bin plus every <prefix>/lib/*/ directory, for each prefix."""
     dirs = []
-    b = os.path.join(root, 'bin')
-    if os.path.isdir(b):
-        dirs.append(b)
-    lib = os.path.join(root, 'lib')
-    if os.path.isdir(lib):
-        for name in sorted(os.listdir(lib)):
-            d = os.path.join(lib, name)
-            if os.path.isdir(d) and not os.path.islink(d):
-                dirs.append(d)
+    for prefix in prefixes(root):
+        b = os.path.join(prefix, 'bin')
+        if os.path.isdir(b):
+            dirs.append(b)
+        lib = os.path.join(prefix, 'lib')
+        if os.path.isdir(lib):
+            for name in sorted(os.listdir(lib)):
+                d = os.path.join(lib, name)
+                if os.path.isdir(d) and not os.path.islink(d):
+                    dirs.append(d)
     return dirs
 
 

@@ -11,9 +11,9 @@
 # env vars make a /bd0a-relocated package resolvable (verified on target):
 #   AMENT_PREFIX_PATH=/opt/ros/lyrical:/bd0a     (the base ROS 2 ament index FIRST)
 #   LD_LIBRARY_PATH=/opt/ros/lyrical/lib;/usr/lib;/bd0a/lib   (so the node's .so deps load)
-#   PYTHONPATH=/opt/ros/lyrical/lib/python3.9/site-packages;/bd0a/lib/python3.9/site-packages
-#                                                (";": the interpreter splits PYTHONPATH at start-up on
-#                                                 ";" on VxWorks, although os.pathsep is ":")
+#   PYTHONPATH=/opt/ros/lyrical/lib/python3.<minor>/site-packages<sep>/bd0a/lib/python3.<minor>/site-packages
+#                                                (<sep>: ";" for Python 3.9 (26.03), ":" for 3.12 (26.09);
+#                                                 vxworks::pythonpath)
 #                                                (rclpy and the base ROS 2 modules, then /bd0a;
 #                                                 /usr is python's default site already)
 # The node does rclpy.init() + create_node(), prints the marker, shuts down.
@@ -28,11 +28,19 @@ proc test03-python-hello {} {
     # Add /bd0a to the target defaults. AMENT_PREFIX_PATH keeps /opt/ros/lyrical FIRST so the
     # base ROS 2 ament index resolves; LD_LIBRARY_PATH adds /bd0a/lib for the
     # node's shared-lib deps; PYTHONPATH adds /bd0a to the ROS 2 site-packages
-    # (python's default site is already /usr/lib/python3.9/site-packages). Replacing
+    # (python's default site is already /usr/lib/python3.<minor>/site-packages). Replacing
     # (not adding) /opt/ros/lyrical would drop rclpy/rosidl/rmw -> SIGSEGV.
     vxworks::set_env $qemu::spawn_id "AMENT_PREFIX_PATH=/opt/ros/lyrical:/bd0a"
     vxworks::set_env $qemu::spawn_id "LD_LIBRARY_PATH=/opt/ros/lyrical/lib;/usr/lib;/bd0a/lib"
-    vxworks::set_env $qemu::spawn_id "PYTHONPATH=/opt/ros/lyrical/lib/python3.9/site-packages;/bd0a/lib/python3.9/site-packages"
+    # python3.<minor>: the one the self-test installed into on the USB dir (host side,
+    # $VX_USB/lib/python3.<minor>/site-packages), the SDK's Python, as in the image
+    set site [glob -nocomplain -tails -directory $::env(VX_USB) lib/python3.*/site-packages]
+    if {[llength $site] != 1} {
+        test_fail "expected one lib/python3.<minor>/site-packages in $::env(VX_USB), found: $site"
+    }
+    set py [lindex [file split [lindex $site 0]] 1]
+    set pp [vxworks::pythonpath $py [list /opt/ros/lyrical/lib/$py/site-packages /bd0a/lib/$py/site-packages]]
+    vxworks::set_env $qemu::spawn_id "PYTHONPATH=$pp"
     vxworks::send_cmd $qemu::spawn_id "python3 ros2 run hello_python hello_python"
     # Anchor to THIS run: wait for the launch line first, so a stale marker from an
     # earlier run can't produce a false PASS.

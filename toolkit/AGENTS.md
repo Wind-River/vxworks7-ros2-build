@@ -51,7 +51,8 @@ QEMU needs `tap0` at `192.168.200.254/24` (set up once by the user, as root).
   less common POSIX header or function, check that it exists in the SDK sysroot
   (`$WIND_CC_SYSROOT/usr/h`); if it is missing, guard the code with
   `#ifdef __VXWORKS__` and use an alternative.
-- **Python on the target is 3.9.** Do not use newer syntax or modules
+- **Python on the target is 3.9 (VxWorks 26.03) or 3.12 (26.09).** Write for
+  3.9: do not use newer syntax or modules
   (`match`, `X | Y` type unions at runtime, `tomllib`).
 - **Shared libraries.** Build libraries shared (`BUILD_SHARED_LIBS=ON`), as the
   ROS 2 SDK is.

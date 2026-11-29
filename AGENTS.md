@@ -24,9 +24,10 @@ space (RTPs) against a vanilla Wind River VxWorks SDK, packs a bootable image
 
 ## Scope
 
-Change only the current release: ROS 2 **lyrical**, VxWorks **26.03**, Ubuntu
-**26.04** (`pkg/*/files/26.03/`, `pkg/ros2/files/lyrical/`, `Docker/26.04/`,
-the `lyrical-26.03-*` workflows). Leave the files of older releases alone.
+Change only the current releases: ROS 2 **lyrical**, VxWorks **26.09** and
+**26.03**, Ubuntu **26.04** (`pkg/*/files/26.09/`, `pkg/*/files/26.03/`,
+`pkg/ros2/files/lyrical/`, `Docker/26.04/`, the `lyrical-26.09-*` and
+`lyrical-26.03-*` workflows). Leave the files of older releases alone.
 
 ## Build
 
@@ -62,9 +63,9 @@ Needs QEMU, `expect`, `telnet` and `tap0` up at `192.168.200.254/24`. The target
 ## Where a fix goes
 
 - ROS 2 source patches: the layer repo `vxworks7-layer-for-ros2`, branch
-  `lyrical-release-26.03`, cloned by the build into `output.<bsp>/build/ros2/patches`.
+  `lyrical-release-26.09` (and `lyrical-release-26.03`), cloned by the build into `output.<bsp>/build/ros2/patches`.
   Not in this repo.
-- SDK problems: `pkg/sdk/files/26.03/` (applied by the SDK overlay). Never edit
+- SDK problems: `pkg/sdk/files/<release>/` (applied by the SDK overlay). Never edit
   the SDK itself.
 - ROS 2 package selection, ignores, vendors: `pkg/ros2/files/lyrical/`.
 - Build options: CMake cache variables and mixins before source patches.
