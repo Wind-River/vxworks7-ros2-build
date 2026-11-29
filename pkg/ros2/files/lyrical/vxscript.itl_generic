@@ -3,7 +3,7 @@ symlink "/ata0","/usr"
 symlink "/ata0/opt","/opt"
 shellConfigDefaultValueSet "VXE_PATH", "/opt/ros/lyrical/bin;/usr/bin"
 rtpSpStackSize=0x100000
-putgenv "LD_LIBRARY_PATH=/opt/ros/lyrical/lib:/usr/lib"
+putgenv "LD_LIBRARY_PATH=/opt/ros/lyrical/lib;/usr/lib"
 putgenv "AMENT_PREFIX_PATH=/opt/ros/lyrical"
 putgenv "PYTHONPATH=/opt/ros/lyrical/lib/python3.9/site-packages"
 putgenv "ROS_LOG_DIR=/ram0"

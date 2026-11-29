@@ -14,7 +14,7 @@ proc test01-cpp-hello {} {
     # toolkit-built RTP links ROS 2 .so deps that live under /bd0a/lib; keep /usr
     # (and /opt/ros/lyrical) so base libs still resolve. (Same env contract as the Rust/Python self-tests.)
     vxworks::set_env $qemu::spawn_id "AMENT_PREFIX_PATH=/opt/ros/lyrical:/bd0a"
-    vxworks::set_env $qemu::spawn_id "LD_LIBRARY_PATH=/opt/ros/lyrical/lib:/usr/lib:/bd0a/lib"
+    vxworks::set_env $qemu::spawn_id "LD_LIBRARY_PATH=/opt/ros/lyrical/lib;/usr/lib;/bd0a/lib"
     vxworks::send_cmd $qemu::spawn_id "/bd0a/lib/hello_cpp/hello_cpp"
     expect {
         -exact {Hello from C++, world!} {
