@@ -11,7 +11,9 @@
 # env vars make a /bd0a-relocated package resolvable (verified on target):
 #   AMENT_PREFIX_PATH=/opt/ros/lyrical:/bd0a     (the base ROS 2 ament index FIRST)
 #   LD_LIBRARY_PATH=/opt/ros/lyrical/lib;/usr/lib;/bd0a/lib   (so the node's .so deps load)
-#   PYTHONPATH=/opt/ros/lyrical/lib/python3.9/site-packages:/bd0a/lib/python3.9/site-packages
+#   PYTHONPATH=/opt/ros/lyrical/lib/python3.9/site-packages;/bd0a/lib/python3.9/site-packages
+#                                                (";": the interpreter splits PYTHONPATH at start-up on
+#                                                 ";" on VxWorks, although os.pathsep is ":")
 #                                                (rclpy and the base ROS 2 modules, then /bd0a;
 #                                                 /usr is python's default site already)
 # The node does rclpy.init() + create_node(), prints the marker, shuts down.
@@ -30,7 +32,7 @@ proc test03-python-hello {} {
     # (not adding) /opt/ros/lyrical would drop rclpy/rosidl/rmw -> SIGSEGV.
     vxworks::set_env $qemu::spawn_id "AMENT_PREFIX_PATH=/opt/ros/lyrical:/bd0a"
     vxworks::set_env $qemu::spawn_id "LD_LIBRARY_PATH=/opt/ros/lyrical/lib;/usr/lib;/bd0a/lib"
-    vxworks::set_env $qemu::spawn_id "PYTHONPATH=/opt/ros/lyrical/lib/python3.9/site-packages:/bd0a/lib/python3.9/site-packages"
+    vxworks::set_env $qemu::spawn_id "PYTHONPATH=/opt/ros/lyrical/lib/python3.9/site-packages;/bd0a/lib/python3.9/site-packages"
     vxworks::send_cmd $qemu::spawn_id "python3 ros2 run hello_python hello_python"
     # Anchor to THIS run: wait for the launch line first, so a stale marker from an
     # earlier run can't produce a false PASS.
