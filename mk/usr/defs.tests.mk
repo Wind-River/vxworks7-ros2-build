@@ -19,7 +19,7 @@ TESTS     ?= ros2
 # run_tests - run $(TESTS) on $(ROS2_IMG). No args. VX_USB and VX_TARGET pass
 # through from the environment or the make command line.
 define run_tests
-	@[ -f $(ROS2_IMG) ] || { echo "tests: $(ROS2_IMG) missing - run 'make image'"; exit 1; }
+	@[ -n "$(strip $(ROS2_IMG))" ] && [ -f "$(ROS2_IMG)" ] || { echo "tests: ROS2_IMG '$(ROS2_IMG)' missing - run 'make image'"; exit 1; }
 	$(if $(VX_USB),VX_USB=$(VX_USB)) $(if $(VX_TARGET),VX_TARGET=$(VX_TARGET)) \
 	  $(TESTS_DIR)/main_script.exp $(ROS2_IMG) $(TESTS)
 endef
