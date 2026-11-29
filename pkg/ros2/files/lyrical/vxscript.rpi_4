@@ -14,4 +14,4 @@ putgenv "CYCLONEDDS_URI=/opt/ros/lyrical/share/cyclonedds/cyclonedds-loopback.xm
 putgenv "ROS_SECURITY_KEYSTORE=/usr/demo_keystore"
 putgenv "ROS_SECURITY_ENABLE=false"
 putgenv "ROS_SECURITY_STRATEGY=Enforce"
-cd "/usr/bin"
+cd "/opt/ros/lyrical/bin"
