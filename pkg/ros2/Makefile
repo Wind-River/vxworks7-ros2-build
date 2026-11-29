@@ -247,7 +247,10 @@ endif
 	xargs -r -d '\n' rm -f < $(ROS2_EXCLUDED_FILES)
 	xargs -r -d '\n' -n1 dirname < $(ROS2_EXCLUDED_FILES) | sort -u | \
 	  xargs -r -d '\n' rmdir -p --ignore-fail-on-non-empty 2>/dev/null || true
-	cp files/$(ROS_DISTRO)/vxscript.$(TGT_BSP) $(DEPLOY_DIR)/vxscript
+	# vxscript.<bsp>: @TGT_PYTHON_MINOR@ is the target Python's minor version (the SDK's
+	# Python: 3.9 in 26.03, 3.12 in 26.09)
+	sed 's/@TGT_PYTHON_MINOR@/$(TGT_PYTHON_MINOR)/g' files/$(ROS_DISTRO)/vxscript.$(TGT_BSP) > $(DEPLOY_DIR)/vxscript
+	! grep -n '@[A-Z_]*@' $(DEPLOY_DIR)/vxscript
 	@$(MAKE_STAMP)
 	
 include $(WIND_USR_MK)/rules.packages.mk

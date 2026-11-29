@@ -83,13 +83,34 @@ namespace eval vxworks {
         expect -i $id -exact $prompt_cmd
     }
 
+    # A PYTHONPATH value for the target's python3.<minor> (e.g. python3.12) from a
+    # list of dirs. The interpreter's start-up split differs by SDK (verified on
+    # target): Python 3.9 (VxWorks 26.03) splits on ";", Python 3.12 (26.09) on
+    # ":", although both SDKs' osdefs.h say DELIM ";".
+    proc pythonpath {py dirs} {
+        set sep [expr {$py eq "python3.9" ? ";" : ":"}]
+        return [join $dirs $sep]
+    }
+
     # The command shell's environment on the given channel, as a dict
     # NAME -> VALUE, read from `set env` (lines "<n>: NAME=VALUE").
     proc env_get {id} {
         variable prompt_cmd
         send_cmd $id "set env"
-        expect -i $id -exact $prompt_cmd
+        # no prompt (e.g. a node a failed test left on the console): one more Enter,
+        # then give up with an empty dict instead of aborting the whole suite
+        set got 0
+        for {set try 0} {$try < 2 && !$got} {incr try} {
+            expect {
+                -i $id -exact $prompt_cmd { set got 1 }
+                -i $id timeout { send -i $id "\r" }
+            }
+        }
         set env [dict create]
+        if {!$got} {
+            puts "env_get: no shell prompt after 'set env'; environment not read"
+            return $env
+        }
         foreach line [split $expect_out(buffer) "\n"] {
             # value stops at the CR: a lazy `(.*?)\r?$` still swallows it (Tcl
             # takes the whole RE's greediness from its first quantifier)

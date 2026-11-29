@@ -31,7 +31,7 @@ define fs_prepare_deploy
 	# Prune build/dev-only artifacts the TARGET never needs at runtime, to cut the
 	# fusefat copy's per-file cost (file count dominates the FUSE write time).
 	# KEEP *.dist-info / *.egg-info (ros2 run entry-point discovery reads them) and
-	# the CPython stdlib test dir ($(TOP_BUILDDIR)/export/deploy/lib/python3.9/test).
+	# the CPython stdlib test dir ($(TOP_BUILDDIR)/export/deploy/lib/python3.$(TGT_PYTHON_MINOR)/test).
 	find $(TOP_BUILDDIR)/export/deploy \( -path '*/cmake/*' -o -name '*.cmake' \) -type f -delete
 	# remove the now-empty cmake/ dir trees left behind (bottom-up, nested empties)
 	find $(TOP_BUILDDIR)/export/deploy -depth -type d -path '*/cmake*' -empty -delete

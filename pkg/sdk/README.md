@@ -276,6 +276,13 @@ fatal: Remote branch jazzy-release-26.03 not found
 - **Patches:** Idempotent header fixes, Python environment setup
 - **Improvements:** Better C++ compatibility, SSL certificate handling
 
+### Current (26.03 - 26.09)
+- **Python:** 3.9 (26.03), 3.12 (26.09): `TGT_PYTHON_MINOR` in `mk/usr/defs.vxworks.mk`
+- **26.09:** the target Cython in the 3pp deploy tree is linked against glibc and is
+  left out of the image (`sdk_deploy_drop_cython`); `libcrypto.so.3` needs
+  `_rtld_dladdr`, which the CMake toolchain exports from every executable
+  (`buildspecs/cmake/toolchain.cmake`)
+
 ---
 
 ## Common Customization Scenarios
@@ -285,10 +292,12 @@ fatal: Remote branch jazzy-release-26.03 not found
 Update `mk/usr/defs.vxworks.mk`:
 
 ```makefile
-ifeq ($(WIND_RELEASE_ID),26.03)
-    TGT_PYTHON_MINOR=10
-endif
+else ifeq ($(WIND_RELEASE_ID),26.09)
+	TGT_PYTHON_MINOR=12
 ```
+
+Code that names the version (`vxscript`, the SDK overlay, the tests) takes it
+from `TGT_PYTHON_MINOR` or from the target's `PYTHONPATH`; do not write `python3.X`.
 
 Update `defs.sdk.mk` Python paths:
 ```makefile

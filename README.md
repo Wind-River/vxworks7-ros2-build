@@ -2,11 +2,12 @@
 
 ## VxWorks SDK and ROS 2 support
 
-Wind River provides VxWorks ROS 2 build for selected SDKs and ROS 2 releases, see the following table for more details. The latest ROS 2 release is `lyrical` and the latest VxWorks SDK is `26.03`.
+Wind River provides VxWorks ROS 2 build for selected SDKs and ROS 2 releases, see the following table for more details. The latest ROS 2 release is `lyrical` and the latest VxWorks SDK is `26.09`; `26.03` is still built.
 
-| QEMU x86_64 | Raspberry Pi 4 |
-|---|---|
-| ![ ](https://github.com/Wind-River/vxworks7-ros2-build/actions/workflows/lyrical-26.03-qemu.yaml/badge.svg) | ![ ](https://github.com/Wind-River/vxworks7-ros2-build/actions/workflows/lyrical-26.03-raspberrypi4b.yaml/badge.svg) |
+| VxWorks | QEMU x86_64 | Raspberry Pi 4 |
+|---|---|---|
+| 26.09 | ![ ](https://github.com/Wind-River/vxworks7-ros2-build/actions/workflows/lyrical-26.09-qemu.yaml/badge.svg) | ![ ](https://github.com/Wind-River/vxworks7-ros2-build/actions/workflows/lyrical-26.09-raspberrypi4b.yaml/badge.svg) |
+| 26.03 | ![ ](https://github.com/Wind-River/vxworks7-ros2-build/actions/workflows/lyrical-26.03-qemu.yaml/badge.svg) | ![ ](https://github.com/Wind-River/vxworks7-ros2-build/actions/workflows/lyrical-26.03-raspberrypi4b.yaml/badge.svg) |
 
 ## Prebuilt image
 
@@ -60,7 +61,7 @@ Subject to the License, you can proceed to download the VxWorks SDK.
 ## Prerequisite(s)
 
 * Download a VxWorks Software Development Kit from Wind River Labs
-   * [26.03 SDK](https://forums.windriver.com/t/vxworks-software-development-kit-sdk/43)
+   * [26.09 or 26.03 SDK](https://forums.windriver.com/t/vxworks-software-development-kit-sdk/43)
 
 * The build system will need to download source code from github.com and bitbucket.org.  A
   working Internet connection with access to both sites is required.
@@ -70,6 +71,8 @@ For the standard build, you must also have:
 * Supported Linux host for both ROS 2 and VxWorks 7
    * ROS 2 Target Platforms
       * http://www.ros.org/reps/rep-2000.html
+   * VxWorks 7 26.09
+      * https://docs.windriver.com/bundle/vxworks_release_notes_26_09/page/index-release_notes.html
    * VxWorks 7 26.03
       * https://docs.windriver.com/bundle/vxworks_release_notes_26_03/page/index-release_notes.html
    * For ROS 2 Lyrical Luth, Ubuntu (26.04) 64-bit LTS is the Tier 1 host
@@ -80,7 +83,7 @@ For the standard build, you must also have:
 
 The following branches are active
 
-- [x] `master` - builds ROS2 `lyrical` against VxWorks `26.03` SDK depending on what VxWorks SDK and what Docker image are used
+- [x] `master` - builds ROS2 `lyrical` against the VxWorks `26.09` or `26.03` SDK depending on what VxWorks SDK and what Docker image are used
 
 ## Directory Structure
 
@@ -155,22 +158,22 @@ docker build --no-cache -t vxros2build:lyrical Docker/26.04/vxros2build/.
 
 ### Download and extract the VxWorks SDK
 
-The `26.03` SDK for IA - QEMU x86_64 shall be used from https://forums.windriver.com/t/vxworks-software-development-kit-sdk/43
+The `26.09` SDK for IA - QEMU x86_64 (for `26.03`: `wrsdk-vxworks7-qemu-1.17.0`) shall be used from https://forums.windriver.com/t/vxworks-software-development-kit-sdk/43
 
 ```bash
 cd ~/Downloads 
-wget https://d13321s3lxgewa.cloudfront.net/wrsdk-vxworks7-qemu-1.17.0.tar.bz2
+wget https://d13321s3lxgewa.cloudfront.net/wrsdk-vxworks7-qemu-1.18.0.tar.bz2
 mkdir ~/Downloads/wrsdk && cd ~/Downloads/wrsdk
-tar -jxvf ~/Downloads/wrsdk-vxworks7-qemu-1.17.0.tar.bz2 --strip 1
+tar -jxvf ~/Downloads/wrsdk-vxworks7-qemu-1.18.0.tar.bz2 --strip 1
 ```
 
-The `26.03` SDK for Raspberry Pi 4 shall be used from https://forums.windriver.com/t/vxworks-software-development-kit-sdk/43
+The `26.09` SDK for Raspberry Pi 4 (for `26.03`: `wrsdk-vxworks7-raspberrypi4b-1.9.0`) shall be used from https://forums.windriver.com/t/vxworks-software-development-kit-sdk/43
 
 ```bash
 cd ~/Downloads 
-wget https://d13321s3lxgewa.cloudfront.net/wrsdk-vxworks7-raspberrypi4b-1.9.0.tar.bz2
+wget https://d13321s3lxgewa.cloudfront.net/wrsdk-vxworks7-raspberrypi4b-1.10.0.tar.bz2
 mkdir ~/Downloads/wrsdk && cd ~/Downloads/wrsdk
-tar -jxvf ~/Downloads/wrsdk-vxworks7-raspberrypi4b-1.9.0.tar.bz2 --strip 1
+tar -jxvf ~/Downloads/wrsdk-vxworks7-raspberrypi4b-1.10.0.tar.bz2 --strip 1
 ```
 
 ### Run Docker image e.g. `lyrical`
@@ -291,7 +294,7 @@ sudo ifconfig tap0 192.168.200.254 up
 The QEMU each target is tested with is set per VxWorks release in
 `pkg/sdk/files/<release>/defs.sdk.mk`, per target arch: `QEMU_REPO_<arch>` (the
 full repo), `QEMU_RELEASE_<arch>` (a release in it, or `host` for the host's
-distro QEMU) and `QEMU_BIN` (`qemu-system-<arch>`). For 26.03:
+distro QEMU) and `QEMU_BIN` (`qemu-system-<arch>`). For 26.03 and 26.09 (the same):
 
 | Target | QEMU |
 |--------|------|

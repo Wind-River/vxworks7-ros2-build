@@ -280,7 +280,7 @@ done
 
 # --- 4) one merged build of the whole workspace -----------------------------
 # --merge-install mirrors the main build: a single install/ tree (lib/<pkg>/,
-# lib/python3.9/site-packages/, share/...) instead of per-package dirs. We stage
+# lib/python3.<minor>/site-packages/, share/...) instead of per-package dirs. We stage
 # that one tree to USB, so nothing pollutes ros2.img.
 CARGO_TARGET=""
 if [ "$NEED_CARGO_TARGET" = 1 ]; then

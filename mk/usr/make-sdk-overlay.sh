@@ -4,7 +4,7 @@
 # (mk/usr/defs.sdk_overlay.mk::build_sdk_overlay) with these vars in the environment:
 #
 #   TOP_BUILDDIR PACKAGE_DIR BUILDSPECS_DIR WIND_CC_SYSROOT WIND_SDK_HOME
-#   WIND_RELEASE_ID TGT_ARCH SDK_NAME SDK_OVERLAY_STAGE SDK_OVERLAY_TARBALL SDK_OVERLAY_INSTALLER
+#   WIND_RELEASE_ID TGT_ARCH SDK_NAME TGT_PYTHON_MINOR SDK_OVERLAY_STAGE SDK_OVERLAY_TARBALL SDK_OVERLAY_INSTALLER
 #
 # Output (a build output, like export/root and ros2.img):
 #   $SDK_OVERLAY_STAGE/files/                  files to copy into the SDK, laid out
@@ -35,7 +35,7 @@ die()  { printf 'sdk-overlay FAILED: %s\n' "$*" >&2; exit 1; }
 need() { [ -n "${!1:-}" ] || die "env var $1 is required (run via 'make sdk-overlay')"; }
 
 for v in TOP_BUILDDIR PACKAGE_DIR BUILDSPECS_DIR WIND_CC_SYSROOT WIND_SDK_HOME \
-         WIND_RELEASE_ID TGT_ARCH SDK_NAME SDK_OVERLAY_STAGE SDK_OVERLAY_TARBALL SDK_OVERLAY_INSTALLER; do need "$v"; done
+         WIND_RELEASE_ID TGT_ARCH SDK_NAME TGT_PYTHON_MINOR SDK_OVERLAY_STAGE SDK_OVERLAY_TARBALL SDK_OVERLAY_INSTALLER; do need "$v"; done
 
 STAGE="$SDK_OVERLAY_STAGE"
 OV="$STAGE/files"
@@ -106,10 +106,10 @@ vxworks_fix_overlay() {
 # --- pkg/sdk python_fix -------------------------------------------------------------
 python_fix_overlay() {
   snapshot
-  # python3/python links to python3.9
+  # python3/python links to python3.<TGT_PYTHON_MINOR> (the SDK's Python)
   mkdir -p "$OV_HOSTBIN"
-  ln -sf python3.9 "$OV_HOSTBIN/python3"
-  ln -sf python3.9 "$OV_HOSTBIN/python"
+  ln -sf "python3.$TGT_PYTHON_MINOR" "$OV_HOSTBIN/python3"
+  ln -sf "python3.$TGT_PYTHON_MINOR" "$OV_HOSTBIN/python"
   # pip: bootstrapped with get-pip.py, not a file here (the URL goes into the
   # inventory; install-sdk-overlay.sh runs it the same way)
   make -s --no-print-directory -C "$PACKAGE_DIR/sdk" sdk.get-pip-url > "$GET_PIP" \

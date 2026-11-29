@@ -31,10 +31,12 @@ proc test99-sros2 {} {
     vxworks::set_env $qemu::spawn_id "ROS_SECURITY_ENABLE=true"
     vxworks::set_env $qemu::spawn_id "ROS_SECURITY_STRATEGY=Enforce"
     # Python node start-up and the secure DDS handshake (RSA/ECDSA) are slow
-    # under TCG: on raspi4b each took ~5 min. vxworks::run_node* wait with the
-    # global timeout, so raise that one for the pub/sub on rpi4 only.
+    # under TCG: on raspi4b each took ~5 min. On x86 (KVM) the handshake took
+    # 2-3 s on a developer host but 55 s and more than 60 s on GitHub runners.
+    # vxworks::run_node* wait with the global timeout, so raise that one for the
+    # pub/sub; a passing run continues at the first I heard.
     set saved $::timeout
-    if {[qemu::target] eq "rpi4"} { set ::timeout 900 }
+    set ::timeout [expr {[qemu::target] eq "rpi4" ? 900 : 300}]
     set code [catch {sros2_pubsub} err opts]
     set ::timeout $saved
     return -options $opts $err
