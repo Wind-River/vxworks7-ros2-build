@@ -62,6 +62,13 @@ fi
 mkdir -p "$STAGE/export"
 cp -a "$ROS_PREFIX" "$STAGE/export/root"
 cp -a "$TOP_BUILDDIR/ros2.img" "$STAGE/ros2.img"
+# the list of the ROS 2 packages (make ros2-packages-list): which are built, which are
+# on the target. Made from export/deploy, which the toolkit does not ship.
+if [ -f "$TOP_BUILDDIR/ros2-packages.md" ]; then
+  cp -a "$TOP_BUILDDIR/ros2-packages.md" "$STAGE/ros2-packages.md"
+else
+  log "   WARN: $TOP_BUILDDIR/ros2-packages.md missing (run 'make ros2-packages-list'): no package list in the toolkit"
+fi
 
 # --- 3) committed tooling (scripts, shims, vscode, README, AGENTS) + the tests
 log "3) scripts/ host-shims/ .vscode/ README.md AGENTS.md tests/"
