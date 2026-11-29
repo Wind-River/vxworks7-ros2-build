@@ -75,3 +75,14 @@ The tests run in CI on QEMU x86_64 and on QEMU raspi4b (`tests/README.md`).
 build installed, with its version, license and whether it is on the target (in
 `ros2.img`). It is generated from the install tree (`opt/ros/lyrical` below
 `export/root`) and the deploy tree; run it after `make fs`.
+
+## Known issues
+
+- **Lowercase 8.3 file names on the image.** The VxWorks 26.03 SDK kernel is built
+  with `DOSFS_COMPAT_NT=FALSE` (dosFs component default), so dosFs ignores the
+  Windows NT lowercase flags (directory entry offset `0x0c`). A FAT writer that
+  stores a lowercase 8.3 name such as `codecs.py` with those flags and no long name
+  (current `fusefat`, mtools) shows it on the target as `CODECS.PY`, and Python
+  cannot import it. `vxscript` turns the compatibility on at boot with
+  `memset(&dosFsCompatNT, 1, 1)`: a one-byte write, because an assignment from the
+  kernel shell writes 8 bytes and overwrites the next kernel variable.
