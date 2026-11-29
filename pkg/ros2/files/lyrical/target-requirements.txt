@@ -5,10 +5,12 @@
 # nothing else is pulled in. Also the input of the Debian packaging's target
 # Python debs, so both install the same set.
 
-# setuptools>=81 REMOVED the bundled pkg_resources; ROS 2 Python entry points
-# import pkg_resources at runtime. 58.1.0 matches the SDK cross-venv and still
-# ships pkg_resources.
-setuptools==58.1.0
+# setuptools: ROS 2 Python entry points (bin/ros2, ...) import pkg_resources at run
+# time. 81.0.0 is the newest that still ships pkg_resources (82 removed it) and
+# installs on the target Python 3.9 (83 and later need Python >= 3.10); it fixes
+# CVE-2022-40897, CVE-2024-6345 and CVE-2025-47273. It warns on import that
+# pkg_resources is deprecated.
+setuptools==81.0.0
 # ament_index_python / ros2cli: package metadata
 catkin_pkg==1.1.1
 docutils==0.23              # catkin_pkg
