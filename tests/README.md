@@ -89,6 +89,15 @@ sudo ip link set tap0 up
 VX_USB=<dir> ./main_script.exp ros2.img unixextra        # the unixextra suite
 ```
 
+From the top level, `make tests` runs the same script against `output.<bsp>/ros2.img`
+(`mk/usr/defs.tests.mk`):
+
+```bash
+make tests                                 # the ros2 suite
+make tests TESTS=ros2/test05-rclrs         # one test, or a list of suites/tests
+make tests TESTS=unixextra VX_USB=<dir>    # a suite that needs the USB dir
+```
+
 To see usage instructions:
 
 ```

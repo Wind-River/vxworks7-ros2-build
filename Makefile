@@ -15,6 +15,7 @@ include $(WIND_USR_MK)/defs.image.mk
 include $(WIND_USR_MK)/defs.sdk_overlay.mk
 include $(WIND_USR_MK)/defs.toolkit.mk
 include $(WIND_USR_MK)/defs.ros2-packages-list.mk
+include $(WIND_USR_MK)/defs.tests.mk
 include $(WIND_USR_MK)/defs.info.mk
 include $(WIND_USR_MK)/defs.examples.mk
 
@@ -37,7 +38,7 @@ DEFAULT_BUILD ?= sdk unixextra ros2
 endif
 endif
 
-.PHONY: examples image fs sdk-overlay toolkit ros2-packages-list info qemu-env
+.PHONY: examples image fs sdk-overlay toolkit ros2-packages-list tests info qemu-env
 
 all: $(DOWNLOADS_DIR) $(STAMP_DIR) $(EXPORT_DIR)
 	for p in $(DEFAULT_BUILD); do $(MAKE) -C pkg/$$p $$p.install || exit 1; done;
@@ -79,6 +80,11 @@ toolkit: $(SDK_OVERLAY_STAGE)/install-sdk-overlay.sh
 # tree: $(ROS2_PACKAGES_LIST) (defs.ros2-packages-list.mk::ros2_packages_list).
 ros2-packages-list:
 	$(call ros2_packages_list)
+
+# tests - run the on-target tests on QEMU against $(ROS2_IMG): TESTS (default the
+# ros2 suite), VX_USB for the suites that need it (defs.tests.mk::run_tests).
+tests:
+	$(call run_tests)
 
 # examples - build the example container images (defs.examples.mk::build_examples).
 examples: fs
