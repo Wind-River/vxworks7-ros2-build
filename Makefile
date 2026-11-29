@@ -14,6 +14,7 @@ include $(WIND_USR_MK)/defs.fs.mk
 include $(WIND_USR_MK)/defs.image.mk
 include $(WIND_USR_MK)/defs.sdk_overlay.mk
 include $(WIND_USR_MK)/defs.toolkit.mk
+include $(WIND_USR_MK)/defs.ros2-packages-list.mk
 include $(WIND_USR_MK)/defs.info.mk
 include $(WIND_USR_MK)/defs.examples.mk
 
@@ -36,7 +37,7 @@ DEFAULT_BUILD ?= sdk unixextra ros2
 endif
 endif
 
-.PHONY: examples image fs sdk-overlay toolkit info qemu-env
+.PHONY: examples image fs sdk-overlay toolkit ros2-packages-list info qemu-env
 
 all: $(DOWNLOADS_DIR) $(STAMP_DIR) $(EXPORT_DIR)
 	for p in $(DEFAULT_BUILD); do $(MAKE) -C pkg/$$p $$p.install || exit 1; done;
@@ -73,6 +74,11 @@ qemu-env:
 # toolkit - assemble the ROS 2 VxWorks SDK delivery kit (defs.toolkit.mk::build_toolkit).
 toolkit: $(SDK_OVERLAY_STAGE)/install-sdk-overlay.sh
 	$(call build_toolkit)
+
+# ros2-packages-list - list the ROS 2 packages the build installed, from the install
+# tree: $(ROS2_PACKAGES_LIST) (defs.ros2-packages-list.mk::ros2_packages_list).
+ros2-packages-list:
+	$(call ros2_packages_list)
 
 # examples - build the example container images (defs.examples.mk::build_examples).
 examples: fs

@@ -336,6 +336,15 @@ $ sudo cp -r -L ./output.itl_generic/export/deploy/* ~/tmp/mount/.
 $ sudo umount ~/tmp/mount
 ```
 
+### List the built ROS 2 packages
+
+```bash
+$ make ros2-packages-list      # after make fs: output.itl_generic/ros2-packages.md
+```
+
+The Markdown list has each package's version and license, and whether it is on the
+target. See also [supported platforms](docs/supported-platforms.md).
+
 ### Run `x86_64 QEMU`
 
 ```bash

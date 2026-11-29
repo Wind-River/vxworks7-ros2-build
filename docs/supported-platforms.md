@@ -68,3 +68,10 @@ The default middleware in ROS Lyrical is `rmw_fastrtps_cpp`.
 | `rmw_cyclonedds_cpp` | Eclipse Cyclone DDS | `ros2/test07-talker-cyclonedds` |
 
 The tests run in CI on QEMU x86_64 and on QEMU raspi4b (`tests/README.md`).
+
+## ROS 2 packages built
+
+`make ros2-packages-list` writes `output.<bsp>/ros2-packages.md`: every package the
+build installed, with its version, license and whether it is on the target (in
+`ros2.img`). It is generated from the install tree (`opt/ros/lyrical` below
+`export/root`) and the deploy tree; run it after `make fs`.
