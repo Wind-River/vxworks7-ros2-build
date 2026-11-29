@@ -17,7 +17,8 @@
 # strip: the debug info is removed from every ELF file; symbol tables stay (for
 #   backtraces). export/root keeps the files as built.
 # needed: every DT_NEEDED of every ELF file must exist as a file in <deploy>/lib
-#   (LD_LIBRARY_PATH=/usr/lib on the target) or next to the file.
+#   (LD_LIBRARY_PATH=/usr/lib on the target), in <deploy>/opt/ros/<distro>/lib
+#   (the ROS 2 install tree, on LD_LIBRARY_PATH too) or next to the file.
 set -euo pipefail
 
 die() { printf 'fs-libs %s FAIL: %s\n' "${STEP:-}" "$*" >&2; exit 1; }
@@ -83,15 +84,19 @@ strip_step() {
 }
 
 needed_step() {
-  local f n missing=0 checked=0
+  local f n d missing=0 checked=0 found
+  local libdirs=("$DEPLOY/lib")
+  for d in "$DEPLOY"/opt/ros/*/lib; do [ -d "$d" ] && libdirs+=("$d"); done
   while read -r f; do
     for n in $(needed "$f"); do
-      [ -f "$DEPLOY/lib/$n" ] || [ -f "$(dirname "$f")/$n" ] || {
+      found=
+      for d in "${libdirs[@]}" "$(dirname "$f")"; do [ -f "$d/$n" ] && { found=1; break; }; done
+      [ -n "$found" ] || {
         echo "  missing $n (NEEDED by ${f#"$DEPLOY"/})"; missing=$((missing + 1)); }
     done
     checked=$((checked + 1))
   done < <(elfs)
-  [ "$missing" -eq 0 ] || die "$missing NEEDED libraries are not in $DEPLOY/lib"
+  [ "$missing" -eq 0 ] || die "$missing NEEDED libraries are not in ${libdirs[*]#"$DEPLOY"/}"
   printf '  fs-libs needed: %d ELF files, every NEEDED present\n' "$checked"
 }
 

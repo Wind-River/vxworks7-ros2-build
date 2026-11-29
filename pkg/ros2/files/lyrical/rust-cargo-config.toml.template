@@ -16,11 +16,11 @@ libloading = { path = "${ROS2_RUST_CRATES_DIR}/libloading" }
 #
 # The rclrs node link must resolve, transitively, the libs that librcl.so /
 # librmw_implementation.so / librcutils.so NEED. Those split into two sets:
-#   1. ROS 2 install libs       -> ${ROOT_DIR}/lib
+#   1. ROS 2 install libs       -> ${ROS_PREFIX}/lib
 #   2. VxWorks base + 3pp libs  -> the SDK sysroot (libc.so.1, libcplusplus.so.1,
 #      libllvmcplus.so.1, libunix.so.1, libnet.so.1, libyaml.so, ...)
 #
-# IMPORTANT: the base/3pp libs are NEVER installed into ${ROOT_DIR}/lib. They live
+# IMPORTANT: the base/3pp libs are NEVER installed into ${ROS_PREFIX}/lib. They live
 # in the SDK sysroot at build time; defs.sdk.mk copies them from
 # $WIND_CC_SYSROOT/usr/lib/common and /usr/3pp/develop/usr/lib into DEPLOY_DIR/lib,
 # and the image (target /usr/lib) is built from DEPLOY_DIR. The C/C++ node links
@@ -38,12 +38,12 @@ libloading = { path = "${ROS2_RUST_CRATES_DIR}/libloading" }
 # NOT use --allow-shlib-undefined (that was the original bug: it hid this at link
 # time and deferred it to a NULL call at runtime).
 [target.'cfg(target_os = "vxworks")']
-# ROS 2-SPECIFIC only: resolve the ROS 2 install-tree libs ($(ROOT_DIR)/lib). The
+# ROS 2-SPECIFIC only: resolve the ROS 2 install-tree libs ($(ROS_PREFIX)/lib). The
 # GENERIC VxWorks RTP-link flags (crt-static off, -ldl, --export-dynamic, --sysroot,
 # --no-as-needed, --allow-shlib-undefined) come from the SDK cargo config's
 # cfg(target_os="vxworks") block; cargo MERGES same-cfg blocks across config files.
 # -rpath-link is link-time only; runtime uses the target /usr/lib.
 rustflags = [
-    "-C", "link-arg=-L${ROOT_DIR}/lib",
-    "-C", "link-arg=-Wl,-rpath-link,${ROOT_DIR}/lib",
+    "-C", "link-arg=-L${ROS_PREFIX}/lib",
+    "-C", "link-arg=-Wl,-rpath-link,${ROS_PREFIX}/lib",
 ]

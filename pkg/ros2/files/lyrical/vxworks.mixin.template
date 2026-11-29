@@ -3,7 +3,7 @@
         "vxworks": {
             "cmake-force-configure": true,
             "cmake-args": [
-                "-DCMAKE_FIND_ROOT_PATH=${ROOT_DIR}",
+                "-DCMAKE_FIND_ROOT_PATH=${ROS_PREFIX}",
                 "-DCMAKE_BUILD_TYPE:STRING=Release",
                 "-DCMAKE_CXX_STANDARD=17",
                 "-DCMAKE_CXX_STANDARD_REQUIRED=ON",
@@ -18,7 +18,7 @@
                 "-DPython_SOABI=${Python_SOABI}",
                 "-DPYTHON_MODULE_EXTENSION=${PYTHON_MODULE_EXTENSION}",
                 "-DSECURITY=ON",
-                "-DCMAKE_EXE_LINKER_FLAGS=-rpath-link ${ROOT_DIR}/lib",
+                "-DCMAKE_EXE_LINKER_FLAGS=-rpath-link ${ROS_PREFIX}/lib",
                 "-DFORCE_BUILD_VENDOR_PKG=ON",
                 "-DTRACETOOLS_DISABLED=ON",
                 "--no-warn-unused-cli"

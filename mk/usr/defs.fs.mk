@@ -55,7 +55,8 @@ define fs_strip
 endef
 
 # fs_needed - check that every DT_NEEDED of every deployed ELF file is in
-# export/deploy/lib (LD_LIBRARY_PATH=/usr/lib on the target). No args.
+# export/deploy/lib or export/deploy/opt/ros/<distro>/lib (LD_LIBRARY_PATH on the
+# target). No args.
 define fs_needed
 	$(WIND_USR_MK)/fs-libs.sh needed $(TOP_BUILDDIR)/export/deploy
 endef

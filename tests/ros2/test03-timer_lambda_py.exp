@@ -15,5 +15,5 @@ proc test03-timer_lambda_py {} {
         }
     }
     send_ctrl_c
-    vxworks::send_cmd $qemu::spawn_id "rtp delete /usr/lib/examples_rclcpp_minimal_timer/timer_lambda"
+    vxworks::send_cmd $qemu::spawn_id "rtp delete /opt/ros/lyrical/lib/examples_rclcpp_minimal_timer/timer_lambda"
 }

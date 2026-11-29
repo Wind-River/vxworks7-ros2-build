@@ -6,7 +6,7 @@ proc test05-rclrs {} {
     vxworks::set_env $qemu::spawn_id "RMW_IMPLEMENTATION=rmw_fastrtps_cpp"
     vxworks::set_env $qemu::spawn_id "FASTDDS_BUILTIN_TRANSPORTS=SHM"
 
-    vxworks::send_cmd $qemu::spawn_id "/usr/lib/examples_rclrs_minimal_pub_sub/minimal_publisher"
+    vxworks::send_cmd $qemu::spawn_id "/opt/ros/lyrical/lib/examples_rclrs_minimal_pub_sub/minimal_publisher"
     expect -exact {Publishing}
     expect -exact {Publishing}
     expect -exact {Publishing}
@@ -18,7 +18,7 @@ proc test05-rclrs {} {
     if {$tid ne ""} {
         vxworks::set_env $tid "RMW_IMPLEMENTATION=rmw_fastrtps_cpp"
         vxworks::set_env $tid "FASTDDS_BUILTIN_TRANSPORTS=SHM"
-        vxworks::run_node $tid "/usr/lib/examples_rclrs_minimal_pub_sub/minimal_subscriber" "I heard"
+        vxworks::run_node $tid "/opt/ros/lyrical/lib/examples_rclrs_minimal_pub_sub/minimal_subscriber" "I heard"
         telnet::close $tid
     }
 

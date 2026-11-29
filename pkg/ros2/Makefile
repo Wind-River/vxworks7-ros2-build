@@ -61,6 +61,15 @@ PKG_BUILD_TYPE := Debug
 
 include $(PACKAGE_DIR)/ros2/files/$(ROS_DISTRO)/packages.mk
 
+# ROS_PREFIX - the ROS 2 install tree on the build host (colcon --install-base, the
+# ROS 2 SDK the toolkit ships); ROS_DEPLOY - the same tree on the target (in the
+# image). ROS_INSTALL_DIR (files/<distro>/packages.mk, e.g. opt/ros/lyrical) is
+# where it lives below ROOT_DIR and below the target root; empty: the tree is
+# ROOT_DIR itself, merged with everything else under /usr.
+ROS_PREFIX = $(ROOT_DIR)$(if $(ROS_INSTALL_DIR),/$(ROS_INSTALL_DIR))
+ROS_DEPLOY = $(DEPLOY_DIR)$(if $(ROS_INSTALL_DIR),/$(ROS_INSTALL_DIR))
+export ROS_PREFIX
+
 # ccache (opt-in): if CCACHE_DIR is set in the environment, wrap the compiler with
 # ccache for faster rebuilds via CMAKE_<LANG>_COMPILER_LAUNCHER. Empty unless
 # CCACHE_DIR is set, so default builds are unchanged. Set CCACHE_DIR (e.g.
@@ -112,11 +121,11 @@ ros2.unpack: ros2.download
 	# Record the layer this build checked out (url, branch, commit) with the ROS 2
 	# SDK, so its consumers (make toolkit: manifest + release notes) pin the commit,
 	# not just the moving branch.
-	mkdir -p $(ROOT_DIR)/share
+	mkdir -p $(ROS_PREFIX)/share
 	printf 'PKG_LAYER_URL=%s\nPKG_LAYER_COMMIT_ID=%s\nPKG_LAYER_COMMIT=%s\n' \
 	  "$(PKG_LAYER_URL)" "$(PKG_LAYER_COMMIT_ID)" \
 	  "$$(git -C $(BUILD_DIR)/$(PKG_NAME)/$(PKG_SRC_DIR) rev-parse HEAD)" \
-	  > $(ROOT_DIR)/share/vxworks7-layer-for-ros2.env
+	  > $(ROS_PREFIX)/share/vxworks7-layer-for-ros2.env
 	@$(MAKE_STAMP)
 
 ros2.patch: ros2.unpack
@@ -140,7 +149,7 @@ ros2.configure: ros2.patch
 	# hook is suppressed for cross-builds -- see the ament_cmake CMAKE_CROSSCOMPILING
 	# patch), so no host-linker strip wrapper is needed for cargo's build scripts.
 	mkdir -p $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/src/.cargo
-	ROOT_DIR=$(ROOT_DIR) ROS2_RUST_CRATES_DIR=$(WIND_CC_SYSROOT)/usr/rust/vxworks-crates \
+	ROOT_DIR=$(ROOT_DIR) ROS_PREFIX=$(ROS_PREFIX) ROS2_RUST_CRATES_DIR=$(WIND_CC_SYSROOT)/usr/rust/vxworks-crates \
 	  envsubst < files/$(ROS_DISTRO)/rust-cargo-config.toml.template \
 	  > $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/src/.cargo/config.toml
 	@$(MAKE_STAMP)
@@ -155,7 +164,7 @@ ros2.build: ros2.configure
 	export COLCON_EXTENSION_BLOCKLIST=colcon_core.environment.library_path; \
 	$(LD_PATH_SANITIZE) \
 	$(ROS2_CCACHE_ENV) \
-	colcon build --install-base $(ROOT_DIR) --merge-install \
+	colcon build --install-base $(ROS_PREFIX) --merge-install \
 	  --mixin $(ROS2_MIXINS) --packages-skip-build-finished --packages-up-to-regex $(ROS2_VENDORS)
 	@echo "=== Phase 2: building the ROS2 workspace (only reached if Phase 1 succeeded) ==="
 	cd $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR); \
@@ -166,13 +175,13 @@ ros2.build: ros2.configure
 	export CARGO_BUILD_TARGET=$(ROS2_RUST_TARGET); \
 	$(LD_PATH_SANITIZE) \
 	$(ROS2_CCACHE_ENV) \
-	colcon build --install-base $(ROOT_DIR) --merge-install \
+	colcon build --install-base $(ROS_PREFIX) --merge-install \
 	  --mixin $(ROS2_MIXINS) --packages-skip-build-finished --packages-up-to-regex $(PKG_PKGS_UP_TO)
 	@$(MAKE_STAMP)
 
 ros2.install : ros2.build
 	@$(call echo_action,Installing mixin,$*)
-	cp -r $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/.colcon $(ROOT_DIR)
+	cp -r $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/.colcon $(ROS_PREFIX)
 	@$(MAKE_STAMP)
 
 # colcon's build dir: one dir per package, with what the package installed
@@ -208,10 +217,11 @@ endif
 	# fast one-pass tree->FAT copy (no FUSE). --no-preserve=ownership: no host uid/gid.
 	# Remove any stale symlinks first so a re-run's cp -rL writes real files (cp does
 	# not replace an existing symlink's target).
-	find $(DEPLOY_DIR)/bin $(DEPLOY_DIR)/lib -type l -delete 2>/dev/null || true
-	cp -rL --no-preserve=ownership $(ROOT_DIR)/bin/* $(DEPLOY_DIR)/bin/.
-	cp -rL --no-preserve=ownership $(ROOT_DIR)/lib/* $(DEPLOY_DIR)/lib/.
-	cp -rL --no-preserve=ownership $(ROOT_DIR)/share $(DEPLOY_DIR)/.
+	mkdir -p $(ROS_DEPLOY)/bin $(ROS_DEPLOY)/lib
+	find $(ROS_DEPLOY)/bin $(ROS_DEPLOY)/lib -type l -delete 2>/dev/null || true
+	cp -rL --no-preserve=ownership $(ROS_PREFIX)/bin/* $(ROS_DEPLOY)/bin/.
+	cp -rL --no-preserve=ownership $(ROS_PREFIX)/lib/* $(ROS_DEPLOY)/lib/.
+	cp -rL --no-preserve=ownership $(ROS_PREFIX)/share $(ROS_DEPLOY)/.
 	@$(call echo_action,Removing the build-host-only packages,$*)
 	# ROS_NATIVE_PKGS (files/<distro>/packages.mk): what each of them installed (its
 	# CMake install_manifest.txt, or colcon's install.log for Python packages), its
@@ -219,8 +229,8 @@ endif
 	# the .pyc compiled from its .py files; then the directories that leaves empty
 	for p in $(filter $(ROS_NATIVE_PKGS),$(notdir $(wildcard $(ROS2_COLCON_BUILD)/*))); do \
 	  for f in install_manifest.txt install.log; do cat $(ROS2_COLCON_BUILD)/$$p/$$f 2>/dev/null; echo; done; \
-	  echo $(ROOT_DIR)/share/$$p; echo $(ROOT_DIR)/share/colcon-core/packages/$$p; \
-	done | sed -n 's|^$(ROOT_DIR)/|$(DEPLOY_DIR)/|p' | sort -u > $(ROS2_NATIVE_FILES)
+	  echo $(ROS_PREFIX)/share/$$p; echo $(ROS_PREFIX)/share/colcon-core/packages/$$p; \
+	done | sed -n 's|^$(ROS_PREFIX)/|$(ROS_DEPLOY)/|p' | sort -u > $(ROS2_NATIVE_FILES)
 	xargs -r -d '\n' rm -rf < $(ROS2_NATIVE_FILES)
 	sed -n 's|/\([^/]*\)\.py$$|/__pycache__/\1.|p' $(ROS2_NATIVE_FILES) | \
 	  while read -r pre; do rm -f "$$pre"*.pyc; echo "$${pre%/*}/x"; done >> $(ROS2_NATIVE_FILES)
@@ -230,7 +240,7 @@ endif
 	# ROS_TARGET_EXCLUDE / ROS_TARGET_INCLUDE (files/<distro>/packages.mk): the
 	# deployed files matching an exclude and no include, then the directories that
 	# leaves empty
-	find $(DEPLOY_DIR)/bin $(DEPLOY_DIR)/lib $(DEPLOY_DIR)/share -not -type d \
+	find $(sort $(DEPLOY_DIR)/bin $(DEPLOY_DIR)/lib $(DEPLOY_DIR)/share $(ROS_DEPLOY)/bin $(ROS_DEPLOY)/lib $(ROS_DEPLOY)/share) -not -type d \
 	  \( $(foreach p,$(ROS_TARGET_EXCLUDE),-path '$(p)' -o) -false \) \
 	  ! \( $(foreach p,$(ROS_TARGET_INCLUDE),-path '$(p)' -o) -false \) \
 	  > $(ROS2_EXCLUDED_FILES)
