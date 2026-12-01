@@ -59,7 +59,7 @@ ROS2_BASE=action_msgs ament_cmake ament_cmake_auto ament_cmake_copyright \
 	rcl rcl_action rclcpp rclcpp_action rclcpp_components \
 	rclcpp_lifecycle rcl_interfaces rcl_lifecycle rcl_logging_interface rcl_logging_spdlog \
 	rclpy rcl_yaml_param_parser rcpputils rcutils rmw rmw_connextdds rmw_connextdds_common \
-	rmw_cyclonedds_cpp rmw_dds_common rmw_fastrtps_cpp rmw_fastrtps_shared_cpp \
+	rmw_cyclonedds_cpp rmw_dds_common rmw_fastrtps_cpp rmw_fastrtps_shared_cpp rmw_iceoryx2_cxx \
 	rmw_implementation rmw_implementation_cmake robot_state_publisher ros2action ros2bag \
 	ros2cli ros2cli_common_extensions ros2component ros2doctor ros2interface ros2launch \
 	ros2lifecycle ros2multicast ros2node ros2param ros2pkg ros2plugin ros2run ros2service \
@@ -113,6 +113,7 @@ ROS2_PATCH_DIRS=ament/ament_cmake \
 		ament/googletest \
 		ament/uncrustify_vendor \
 		eclipse-iceoryx/iceoryx \
+		ekxide/rmw_iceoryx2 \
                 eclipse-cyclonedds/cyclonedds \
                 eProsima/Fast-DDS \
                 osrf/osrf_testing_tools_cpp \
@@ -160,6 +161,8 @@ endif
 
 # Ignore not used
 ROS_IGNORE_DIRS=ros-visualization \
+		ekxide/rmw_iceoryx2/rmw_iceoryx2_cxx_test_msgs \
+		ekxide/rmw_iceoryx2/rmw_iceoryx2_cxx_demo_nodes \
 		ros2/rviz \
                 ros-planning \
                 ros2/rmw_zenoh \
