@@ -6,7 +6,7 @@ repositories:
   eclipse-iceoryx/iceoryx2:
     type: git
     url: https://github.com/razr/iceoryx2.git
-    version: 5181ed241f0cf06573a38bf4f1027642e7c55476
+    version: fa4f81bee5e551200beef5529ec52813a648f511
   ekxide/rmw_iceoryx2:
     type: git
     url: https://github.com/ekxide/rmw_iceoryx2.git
