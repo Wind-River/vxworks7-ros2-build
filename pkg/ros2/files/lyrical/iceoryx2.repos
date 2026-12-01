@@ -1,0 +1,13 @@
+# iceoryx2 and its ROS 2 middleware (rmw_iceoryx2_cxx). iceoryx2 for VxWorks: upstream
+# v0.9.3 (the newest release for the SDK's Rust 1.85) with the VxWorks platform port
+# (ekxide vxworks-mvp) and its fixes, branch vxworks-v0.9.3 of the razr fork.
+# rmw_iceoryx2 95f6e07 builds against iceoryx2 0.9.x.
+repositories:
+  eclipse-iceoryx/iceoryx2:
+    type: git
+    url: https://github.com/razr/iceoryx2.git
+    version: 5181ed241f0cf06573a38bf4f1027642e7c55476
+  ekxide/rmw_iceoryx2:
+    type: git
+    url: https://github.com/ekxide/rmw_iceoryx2.git
+    version: 95f6e0717594124e17fb74bdec9088c2693e6c52

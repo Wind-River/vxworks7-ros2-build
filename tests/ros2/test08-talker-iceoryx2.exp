@@ -1,0 +1,25 @@
+proc test08-talker-iceoryx2 {} {
+    test_header "PUB/SUB (rmw_iceoryx2_cxx, zero-copy shared memory)"
+
+    # iceoryx2 needs no daemon: each node opens the shared memory itself. Env is
+    # per-RTP, so set it on BOTH the serial console (talker) and the telnet
+    # console (listener).
+    vxworks::set_env $qemu::spawn_id "RMW_IMPLEMENTATION=rmw_iceoryx2_cxx"
+
+    vxworks::send_cmd $qemu::spawn_id "/opt/ros/lyrical/lib/demo_nodes_cpp/talker"
+    expect -exact {Publishing}
+    expect -exact {Publishing}
+    expect -exact {Publishing}
+    expect -exact {Publishing}
+    expect -exact {Publishing}
+
+    # Subscriber over telnet (second console) while the talker runs on serial.
+    set tid [telnet::open]
+    if {$tid ne ""} {
+        vxworks::set_env $tid "RMW_IMPLEMENTATION=rmw_iceoryx2_cxx"
+        vxworks::run_node $tid "/opt/ros/lyrical/lib/demo_nodes_cpp/listener" "I heard"
+        telnet::close $tid
+    }
+
+    send_ctrl_c
+}

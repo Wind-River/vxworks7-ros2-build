@@ -62,12 +62,14 @@ The default middleware in ROS Lyrical is `rmw_fastrtps_cpp`.
 | Fast-DDS | 3.6.2 | 3.6.2 |
 | Cyclone DDS | 11.0.1 | 11.0.1 |
 | Connext DDS | N/A: not built for VxWorks (no RTI Connext DDS; the `rmw_connextdds*` packages build empty) | N/A |
+| iceoryx2 | 0.9.3 | not built |
 | Zenoh | not built | not built |
 
 | Middleware Library | Middleware Provider | Tested on the target |
 |---|---|---|
 | `rmw_fastrtps_cpp` | eProsima Fast-DDS | Yes |
 | `rmw_cyclonedds_cpp` | Eclipse Cyclone DDS | Yes |
+| `rmw_iceoryx2_cxx` | Eclipse iceoryx2 | Yes (VxWorks 26.09) |
 
 The tests run in CI on QEMU x86_64 and on QEMU raspi4b (`tests/README.md`).
 
@@ -98,3 +100,11 @@ VxWorks 26.09.
   `Undefined PLT symbol "_rtld_dladdr"`. `buildspecs/cmake/toolchain.cmake` links
   every executable with `-Wl,--export-dynamic-symbol=_rtld_*`; executables built
   without this toolchain need the same flag.
+- **Thread stacks with `rmw_iceoryx2_cxx`.** iceoryx2 needs up to about 210 KB of
+  stack per rmw call (`rmw_create_publisher` 206 KB, `rmw_wait` 187 KB,
+  `rmw_shutdown` 125 KB, measured on QEMU). A VxWorks `std::thread` gets 60 KB and
+  a pthread 20 KB by default. `rmw_iceoryx2_cxx` raises the `std::thread` stack to
+  512 KB when it initializes, which covers the threads of `rclcpp`. A raw pthread
+  that calls into ROS 2 needs a larger stack: set it with `pthread_attr_setstacksize`,
+  or for all pthreads of the RTP with the environment variable
+  `PTHREAD_STACK_SIZE_DEFAULT` (e.g. `0x80000`).

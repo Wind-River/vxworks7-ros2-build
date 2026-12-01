@@ -21,6 +21,8 @@
                 "-DCMAKE_EXE_LINKER_FLAGS=-rpath-link ${ROS_PREFIX}/lib",
                 "-DFORCE_BUILD_VENDOR_PKG=ON",
                 "-DTRACETOOLS_DISABLED=ON",
+                "-DRUST_TARGET_TRIPLET=${ROS2_RUST_TARGET}",
+                "-DENABLE_ICEORYX2=OFF",
                 "--no-warn-unused-cli"
             ]
         }

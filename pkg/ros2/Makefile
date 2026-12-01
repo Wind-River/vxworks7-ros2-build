@@ -138,7 +138,7 @@ ros2.configure: ros2.patch
 	$(call ros2_ignore,$(ROS_IGNORE_DIRS))
 	mkdir -p $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/.colcon/mixin/default;
 	cp files/$(ROS_DISTRO)/*.mixin $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/.colcon/mixin/default/.;
-	VX_CROSS_CMAKE_TOOLCHAINFILE=$(VX_CROSS_CMAKE_TOOLCHAINFILE) \
+	VX_CROSS_CMAKE_TOOLCHAINFILE=$(VX_CROSS_CMAKE_TOOLCHAINFILE) ROS2_RUST_TARGET=$(ROS2_RUST_TARGET) \
 	  envsubst < files/$(ROS_DISTRO)/vxworks.mixin.template > $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/.colcon/mixin/default/vxworks.mixin
 	# Rust (rclrs) cross-build support (ROS 2 specific). The VxWorks Rust toolchain
 	# fixes (patched libloading under $(WIND_CC_SYSROOT)/usr/rust/vxworks-crates, and
@@ -154,6 +154,11 @@ ros2.configure: ros2.patch
 	  > $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/src/.cargo/config.toml
 	@$(MAKE_STAMP)
 
+# colcon extensions the build must not use: library_path (the ROS 2 install libs must
+# not land on the host LD_LIBRARY_PATH), cargo_workspace (it turns every crate of a
+# Cargo workspace with a package.xml at its root, e.g. iceoryx2, into a package)
+ROS2_COLCON_BLOCKLIST = colcon_core.environment.library_path:colcon_core.package_identification.cargo_workspace
+
 ros2.build: ros2.configure
 	@$(call echo_action,Building,$*)
 	@echo "=== Phase 1: building ROS2_VENDORS before the workspace ==="
@@ -161,7 +166,7 @@ ros2.build: ros2.configure
 	[ -f /etc/ssl/certs/ca-certificates.crt ] && export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt; \
 	[ -d /etc/ssl/certs ] && export SSL_CERT_DIR=/etc/ssl/certs; \
 	export COLCON_HOME=$(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/.colcon; \
-	export COLCON_EXTENSION_BLOCKLIST=colcon_core.environment.library_path; \
+	export COLCON_EXTENSION_BLOCKLIST=$(ROS2_COLCON_BLOCKLIST); \
 	$(LD_PATH_SANITIZE) \
 	$(ROS2_CCACHE_ENV) \
 	colcon build --install-base $(ROS_PREFIX) --merge-install \
@@ -171,7 +176,7 @@ ros2.build: ros2.configure
 	[ -f /etc/ssl/certs/ca-certificates.crt ] && export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt; \
 	[ -d /etc/ssl/certs ] && export SSL_CERT_DIR=/etc/ssl/certs; \
 	export COLCON_HOME=$(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/.colcon; \
-	export COLCON_EXTENSION_BLOCKLIST=colcon_core.environment.library_path; \
+	export COLCON_EXTENSION_BLOCKLIST=$(ROS2_COLCON_BLOCKLIST); \
 	export CARGO_BUILD_TARGET=$(ROS2_RUST_TARGET); \
 	$(LD_PATH_SANITIZE) \
 	$(ROS2_CCACHE_ENV) \
