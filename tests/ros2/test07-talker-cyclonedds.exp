@@ -13,20 +13,17 @@ proc test07-talker-cyclonedds {} {
     vxworks::set_env $qemu::spawn_id "CYCLONEDDS_URI=/opt/ros/lyrical/share/cyclonedds/cyclonedds-loopback.xml"
 
     vxworks::send_cmd $qemu::spawn_id "/opt/ros/lyrical/lib/demo_nodes_cpp/talker"
-    expect -exact {Publishing}
-    expect -exact {Publishing}
-    expect -exact {Publishing}
-    expect -exact {Publishing}
-    expect -exact {Publishing}
+    vxworks::run_node_wait $qemu::spawn_id "Publishing"
 
     # Subscriber over telnet (second console) while the talker runs on serial.
     set tid [telnet::open]
-    if {$tid ne ""} {
-        vxworks::set_env $tid "RMW_IMPLEMENTATION=rmw_cyclonedds_cpp"
-        vxworks::set_env $tid "CYCLONEDDS_URI=/opt/ros/lyrical/share/cyclonedds/cyclonedds-loopback.xml"
-        vxworks::run_node $tid "/opt/ros/lyrical/lib/demo_nodes_cpp/listener" "I heard"
-        telnet::close $tid
+    if {$tid eq ""} {
+        test_fail "telnet console not reachable for the listener"
     }
+    vxworks::set_env $tid "RMW_IMPLEMENTATION=rmw_cyclonedds_cpp"
+    vxworks::set_env $tid "CYCLONEDDS_URI=/opt/ros/lyrical/share/cyclonedds/cyclonedds-loopback.xml"
+    vxworks::run_node $tid "/opt/ros/lyrical/lib/demo_nodes_cpp/listener" "I heard"
+    telnet::close $tid
 
     send_ctrl_c
 }

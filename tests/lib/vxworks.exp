@@ -50,19 +50,43 @@ namespace eval vxworks {
         }
     }
 
-    # Send a command on a channel the safe way: drain to a quiet console first,
-    # then send. Use this instead of a bare `send` for anything typed at a shell
-    # prompt. Does NOT wait for a result -- the caller expects its own marker.
-    proc send_cmd {id cmd} {
+    # Wait for the command-shell prompt on the given channel. Raises a Tcl error
+    # (the test fails) when it does not come within the timeout or the console
+    # closes. `what` names the step in the error message.
+    proc wait_prompt {id what} {
+        variable prompt_cmd
+        expect -i $id \
+            -exact $prompt_cmd {} \
+            timeout { error "no shell prompt after $what" } \
+            eof { error "console closed waiting for the shell prompt after $what" }
+    }
+
+    # Type a line after draining to a quiet console, without waiting for a
+    # prompt: for the kernel shell (prompt "->") and for recovery code that must
+    # not fail while a node still holds the console. Use send_cmd otherwise.
+    proc send_line {id line} {
         drain $id
-        send -i $id "$cmd\r"
+        send -i $id "$line\r"
+    }
+
+    # Send a command at the command-shell prompt the safe way: drain, press Enter
+    # and wait for the fresh prompt, drain again, then type the command. Both
+    # waits are needed. Without the prompt, a slow target draws the prompt into
+    # the command (observed in CI: "/opt/r[vxWorks *]# os/lyrical/lib/..."). Typed
+    # right after the prompt, the serial console drops the first characters
+    # (observed on QEMU: "pt/ros/lyrical/lib/..."). Fails the test when the prompt
+    # does not come. Does NOT wait for a result -- the caller expects its own
+    # marker.
+    proc send_cmd {id cmd} {
+        send_line $id ""
+        wait_prompt $id "Enter"
+        send_line $id $cmd
     }
 
     # Enter the command shell from the kernel shell on the given channel.
     proc enter_cmd_shell {id} {
-        variable prompt_cmd
-        send_cmd $id "cmd"
-        expect -i $id -exact $prompt_cmd
+        send_line $id "cmd"
+        wait_prompt $id "'cmd'"
     }
 
     # Run a kernel-shell routine from WITHIN the command shell via the 'C'
@@ -71,7 +95,7 @@ namespace eval vxworks {
     proc kernel_cmd {id routine} {
         variable prompt_cmd
         send_cmd $id "C $routine"
-        expect -i $id -exact $prompt_cmd
+        wait_prompt $id "'C $routine'"
     }
 
     # Set an environment variable in the command shell on the given channel
@@ -80,7 +104,7 @@ namespace eval vxworks {
     proc set_env {id assignment} {
         variable prompt_cmd
         send_cmd $id "set env \"$assignment\""
-        expect -i $id -exact $prompt_cmd
+        wait_prompt $id "'set env $assignment'"
     }
 
     # A PYTHONPATH value for the target's python3.<minor> (e.g. python3.12) from a
@@ -96,7 +120,7 @@ namespace eval vxworks {
     # NAME -> VALUE, read from `set env` (lines "<n>: NAME=VALUE").
     proc env_get {id} {
         variable prompt_cmd
-        send_cmd $id "set env"
+        send_line $id "set env"
         # no prompt (e.g. a node a failed test left on the console): one more Enter,
         # then give up with an empty dict instead of aborting the whole suite
         set got 0
@@ -130,7 +154,7 @@ namespace eval vxworks {
         dict for {name value} [env_get $id] {
             if {![dict exists $base $name]} {
                 send_cmd $id "C unsetenv \"$name\""
-                expect -i $id -exact $prompt_cmd
+                wait_prompt $id "'C unsetenv $name'"
             } elseif {[dict get $base $name] ne $value} {
                 set_env $id "$name=[dict get $base $name]"
             }
@@ -179,16 +203,20 @@ namespace eval vxworks {
     proc set_clock {id} {
         variable prompt_cmd
         send_cmd $id "date"
-        expect -i $id -exact $prompt_cmd
+        # expect here, not wait_prompt: the date is read from this scope's expect_out
+        expect -i $id \
+            -exact $prompt_cmd {} \
+            timeout { error "no shell prompt after 'date'" } \
+            eof { error "console closed waiting for the shell prompt after 'date'" }
         if {[string match "*1970*" $expect_out(buffer)]} {
             set now [clock seconds]
             set d [clock format $now -format "%Y-%m-%d"]
             set t [clock format $now -format "%H:%M:%S"]
             puts "target clock unset (1970); setting from host: $d $t"
             send_cmd $id "date \"$d\""
-            expect -i $id -exact $prompt_cmd
+            wait_prompt $id "'date $d'"
             send_cmd $id "time \"$t\""
-            expect -i $id -exact $prompt_cmd
+            wait_prompt $id "'time $t'"
         } else {
             puts "target clock already set; leaving it"
         }

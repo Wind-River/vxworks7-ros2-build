@@ -50,7 +50,9 @@ proc run_tests {test_scripts} {
                 lappend ::test_results FAIL $name
                 # The test did not reach its own cleanup: stop whatever it left
                 # running in the foreground of the serial console.
-                qemu::send_ctrl_c
+                if {[catch {qemu::send_ctrl_c} cerr]} {
+                    puts "WARNING: $cerr"
+                }
             }
             # Close the telnet sessions a failed test left open (with its node
             # still running there), so the next test starts with none.
