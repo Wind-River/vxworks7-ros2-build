@@ -108,3 +108,13 @@ VxWorks 26.09.
   that calls into ROS 2 needs a larger stack: set it with `pthread_attr_setstacksize`,
   or for all pthreads of the RTP with the environment variable
   `PTHREAD_STACK_SIZE_DEFAULT` (e.g. `0x80000`).
+- **Record locks are released by path-based calls.** VxWorks releases all
+  `fcntl()` record locks a process holds on a file whenever a descriptor of that
+  file is closed in the process, and its I/O system opens and closes files on its
+  own: `readdir()` `lstat()`s every entry it returns, and `stat()`, `access()` and
+  `chmod()` by path are an open, an ioctl and a close. A process that lists the
+  directory of a file it has locked, or `stat()`s that file, loses the lock.
+  iceoryx2 marks a live node with such a lock and lists the node directory, so
+  another process saw the node as dead and removed it. The iceoryx2 of
+  `iceoryx2.repos` sets its locks again after each of these calls; the lock is not
+  held in between. Other code that relies on `fcntl()` locks needs the same care.
