@@ -8,20 +8,17 @@ proc test04-talker {} {
     vxworks::set_env $qemu::spawn_id "FASTDDS_BUILTIN_TRANSPORTS=SHM"
 
     vxworks::send_cmd $qemu::spawn_id "/opt/ros/lyrical/lib/demo_nodes_cpp/talker"
-    expect -exact {Publishing}
-    expect -exact {Publishing}
-    expect -exact {Publishing}
-    expect -exact {Publishing}
-    expect -exact {Publishing}
+    vxworks::run_node_wait $qemu::spawn_id "Publishing"
 
     # Subscriber over telnet (second console) while the talker runs on serial.
     set tid [telnet::open]
-    if {$tid ne ""} {
-        vxworks::set_env $tid "RMW_IMPLEMENTATION=rmw_fastrtps_cpp"
-        vxworks::set_env $tid "FASTDDS_BUILTIN_TRANSPORTS=SHM"
-        vxworks::run_node $tid "/opt/ros/lyrical/lib/demo_nodes_cpp/listener" "I heard"
-        telnet::close $tid
+    if {$tid eq ""} {
+        test_fail "telnet console not reachable for the listener"
     }
+    vxworks::set_env $tid "RMW_IMPLEMENTATION=rmw_fastrtps_cpp"
+    vxworks::set_env $tid "FASTDDS_BUILTIN_TRANSPORTS=SHM"
+    vxworks::run_node $tid "/opt/ros/lyrical/lib/demo_nodes_cpp/listener" "I heard"
+    telnet::close $tid
 
     send_ctrl_c
 }

@@ -195,7 +195,7 @@ namespace eval qemu {
     proc send_ctrl_c {} {
         variable spawn_id
         send -i $spawn_id "\003"
-        expect -i $spawn_id -exact $vxworks::prompt_cmd
+        vxworks::wait_prompt $spawn_id "Ctrl-C on the serial console"
         puts "\nStopped (Ctrl-C), shell prompt back."
     }
 
