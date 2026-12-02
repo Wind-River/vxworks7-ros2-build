@@ -7,7 +7,7 @@ proc test08-talker-iceoryx2 {} {
     expect {
         -re {librmw_iceoryx2_cxx\.so\s} {}
         -re {Can't open|No such file or directory} {
-            test_skip "rmw_iceoryx2_cxx not installed"
+            test_skip "rmw_iceoryx2_cxx not supported on this VxWorks release (built on 26.09 only)"
         }
         timeout {
             test_fail "timed out checking for rmw_iceoryx2_cxx"
