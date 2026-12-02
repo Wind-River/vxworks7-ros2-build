@@ -1,12 +1,17 @@
 proc test08-talker-iceoryx2 {} {
     test_header "PUB/SUB (rmw_iceoryx2_cxx, zero-copy shared memory)"
 
-    # rmw_iceoryx2_cxx is built on VxWorks 26.09 only. VxWorks 'ls' on a missing
-    # path prints  Can't open "<path>".
-    vxworks::send_cmd $qemu::spawn_id "ls /opt/ros/lyrical/lib/librmw_iceoryx2_cxx.so"
+    # rmw_iceoryx2_cxx is built on VxWorks 26.09 only. List the directory, not the
+    # file: the console echoes the command line, so a pattern with the file name
+    # would match the echo of "ls <file>" and never skip. The name appears in the
+    # listing only when the library is installed; the prompt that follows the
+    # listing means it is not.
+    vxworks::send_cmd $qemu::spawn_id "ls /opt/ros/lyrical/lib"
     expect {
-        -re {librmw_iceoryx2_cxx\.so\s} {}
-        -re {Can't open|No such file or directory} {
+        -re {librmw_iceoryx2_cxx\.so} {
+            vxworks::wait_prompt $qemu::spawn_id "'ls /opt/ros/lyrical/lib'"
+        }
+        -exact $vxworks::prompt_cmd {
             test_skip "rmw_iceoryx2_cxx not supported on this VxWorks release (built on 26.09 only)"
         }
         timeout {
