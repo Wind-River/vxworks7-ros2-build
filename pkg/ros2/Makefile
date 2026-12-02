@@ -113,6 +113,20 @@ ros2.unpack: ros2.download
 			bash $(PACKAGE_DIR)/ros2/files/vcs_import_checked.sh --file "$$repo" src; \
 		done; \
 	fi
+	if ls $(PACKAGE_DIR)/ros2/files/$(ROS_DISTRO)/$(WIND_RELEASE_ID)/*.repos >/dev/null 2>&1; then \
+		echo "Importing additional local repos of VxWorks $(WIND_RELEASE_ID)..."; \
+		for repo in $(PACKAGE_DIR)/ros2/files/$(ROS_DISTRO)/$(WIND_RELEASE_ID)/*.repos; do \
+			echo "Importing $$(basename $$repo)"; \
+			bash $(PACKAGE_DIR)/ros2/files/vcs_import_checked.sh --file "$$repo" src; \
+		done; \
+	fi
+	if ls $(PACKAGE_DIR)/ros2/files/$(ROS_DISTRO)/$(WIND_RELEASE_ID)/*.repos >/dev/null 2>&1; then \
+		echo "Importing additional local repos of VxWorks $(WIND_RELEASE_ID)..."; \
+		for repo in $(PACKAGE_DIR)/ros2/files/$(ROS_DISTRO)/$(WIND_RELEASE_ID)/*.repos; do \
+			echo "Importing $$(basename $$repo)"; \
+			bash $(PACKAGE_DIR)/ros2/files/vcs_import_checked.sh --file "$$repo" src; \
+		done; \
+	fi
 	# sqlite_vendor needs the VxWorks SQLite patches from the layer
 	# (sqlite_vendor/usr_src). Layer branches without them keep the SDK sqlite.
 	if ! ls $(BUILD_DIR)/$(PKG_NAME)/$(PKG_SRC_DIR)/sqlite_vendor/usr_src/0001-* >/dev/null 2>&1; then \

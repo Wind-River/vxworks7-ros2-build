@@ -69,7 +69,7 @@ The default middleware in ROS Lyrical is `rmw_fastrtps_cpp`.
 |---|---|---|
 | `rmw_fastrtps_cpp` | eProsima Fast-DDS | Yes |
 | `rmw_cyclonedds_cpp` | Eclipse Cyclone DDS | Yes |
-| `rmw_iceoryx2_cxx` | Eclipse iceoryx2 | Yes (VxWorks 26.09) |
+| `rmw_iceoryx2_cxx` | Eclipse iceoryx2 | Yes (VxWorks 26.09 only) |
 
 The tests run in CI on QEMU x86_64 and on QEMU raspi4b (`tests/README.md`).
 

@@ -1,6 +1,19 @@
 proc test08-talker-iceoryx2 {} {
     test_header "PUB/SUB (rmw_iceoryx2_cxx, zero-copy shared memory)"
 
+    # rmw_iceoryx2_cxx is built on VxWorks 26.09 only. VxWorks 'ls' on a missing
+    # path prints  Can't open "<path>".
+    vxworks::send_cmd $qemu::spawn_id "ls /opt/ros/lyrical/lib/librmw_iceoryx2_cxx.so"
+    expect {
+        -re {librmw_iceoryx2_cxx\.so\s} {}
+        -re {Can't open|No such file or directory} {
+            test_skip "rmw_iceoryx2_cxx not installed"
+        }
+        timeout {
+            test_fail "timed out checking for rmw_iceoryx2_cxx"
+        }
+    }
+
     # iceoryx2 needs no daemon: each node opens the shared memory itself. Env is
     # per-RTP, so set it on BOTH the serial console (talker) and the telnet
     # console (listener).
