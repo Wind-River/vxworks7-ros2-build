@@ -100,7 +100,7 @@ ros2.unpack: ros2.download
 	@$(call echo_action,Unpacking,$*)
 	$(call pkg_unpack,$(PKG_NAME))
 	mkdir -p $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR); \
-	cd $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR); \
+	cd $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR) || exit 1; \
 	mkdir -p src; \
 	echo "Fetching + importing ros2.repos ($(PKG_REPO_COMMIT_ID))..."; \
 	bash $(PACKAGE_DIR)/ros2/files/vcs_import_checked.sh --url "$(PKG_REPO_URL)" src $(PKG_NAME).repos; \
@@ -113,18 +113,19 @@ ros2.unpack: ros2.download
 			bash $(PACKAGE_DIR)/ros2/files/vcs_import_checked.sh --file "$$repo" src; \
 		done; \
 	fi
+	# NOTE: everything above is ONE make recipe line (one shell, cwd = ros2_ws),
+	# which is what makes the relative "src" in it safe. A make recipe line is a
+	# run of physical lines joined by backslashes, so the line ended at the "fi"
+	# above: a comment line without a trailing backslash breaks the chain, and
+	# every recipe line after it runs in a FRESH shell starting in pkg/ros2.
+	# That is why the iceoryx2 imports below deliberately use the absolute
+	# $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/src instead of "src" -- a
+	# relative "src" there would land in pkg/ros2/src.
 	if ls $(PACKAGE_DIR)/ros2/files/$(ROS_DISTRO)/$(WIND_RELEASE_ID)/*.repos >/dev/null 2>&1; then \
 		echo "Importing additional local repos of VxWorks $(WIND_RELEASE_ID)..."; \
 		for repo in $(PACKAGE_DIR)/ros2/files/$(ROS_DISTRO)/$(WIND_RELEASE_ID)/*.repos; do \
 			echo "Importing $$(basename $$repo)"; \
-			bash $(PACKAGE_DIR)/ros2/files/vcs_import_checked.sh --file "$$repo" src; \
-		done; \
-	fi
-	if ls $(PACKAGE_DIR)/ros2/files/$(ROS_DISTRO)/$(WIND_RELEASE_ID)/*.repos >/dev/null 2>&1; then \
-		echo "Importing additional local repos of VxWorks $(WIND_RELEASE_ID)..."; \
-		for repo in $(PACKAGE_DIR)/ros2/files/$(ROS_DISTRO)/$(WIND_RELEASE_ID)/*.repos; do \
-			echo "Importing $$(basename $$repo)"; \
-			bash $(PACKAGE_DIR)/ros2/files/vcs_import_checked.sh --file "$$repo" src; \
+			bash $(PACKAGE_DIR)/ros2/files/vcs_import_checked.sh --file "$$repo" $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/src; \
 		done; \
 	fi
 	# sqlite_vendor needs the VxWorks SQLite patches from the layer
