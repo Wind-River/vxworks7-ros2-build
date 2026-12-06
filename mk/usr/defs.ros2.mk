@@ -30,7 +30,7 @@ define ros2_patch
                 if ls $(BUILD_DIR)/$(PKG_NAME)/$(PKG_SRC_DIR)/$$N/usr_src/0001-* 1> /dev/null 2>&1; then \
                         PATCHES="$(BUILD_DIR)/$(PKG_NAME)/$(PKG_SRC_DIR)/$$N/usr_src/*.patch"; \
                         for PATCH in $$PATCHES; do \
-                                cd $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/src/$$pn ; \
+                                cd $(BUILD_DIR)/$(PKG_NAME)/$(PKG_BUILD_DIR)/src/$$pn || { echo "ros2.patch: target src/$$pn not found" >&2; exit 1; } ; \
                                 $(PATCH) -p1 < $$PATCH ; \
                         done; \
                 fi \
